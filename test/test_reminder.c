@@ -1,5 +1,5 @@
-/* SPDX-License-Identifier: GPL-3.0-or-later */
-/* docs/SPEC.md 第 6 章的验收测试（第 12 条“只有一个实例”属于 payload，不在这里）。 */
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Tests of the state machine and the notification text. The payload itself: test_payload.py.
 #include <stdio.h>
 #include <string.h>
 
@@ -12,7 +12,7 @@
 
 static reminder_t r;
 static int64_t now;
-static char events[64];   /* 1=第一次 2=第二次 W=回来了 */
+static char events[64];   // 1 first reminder, 2 second reminder, W welcome back
 static int failures;
 
 static void tick(bool in_game) {
@@ -28,7 +28,7 @@ static void start(void) {
   memset(events, 0, sizeof events);
 }
 
-/* 先切换到该状态，再停留 duration。 */
+// Switches to a state and stays there for the given time.
 static void stay(bool in_game, int64_t duration) {
   tick(in_game);
   for (int64_t t = 0; t < duration; t += STEP) { now += STEP; tick(in_game); }
@@ -49,12 +49,12 @@ static void check(const char *name, bool ok) {
   if (!ok) failures++;
 }
 
-/* 显示宽度：拉丁字母算 1，中日韩文字和全角标点算 2。 */
+// Display width: Latin letters count as 1, CJK characters and full-width punctuation as 2.
 static int width(const char *s) {
   int w = 0;
   for (; *s; s++) {
     unsigned char c = (unsigned char)*s;
-    if ((c & 0xC0) == 0x80) continue;   /* UTF-8 后续字节 */
+    if ((c & 0xC0) == 0x80) continue;   // UTF-8 continuation byte
     w += c >= 0xE1 ? 2 : 1;
   }
   return w;
@@ -79,13 +79,13 @@ static void test_messages(void) {
 
   for (int i = 0; i < LANGUAGE_COUNT; i++) {
     language_t l = (language_t)i;
-    /* 从 REMINDER_NONE 的位置开始，那一格检查“已启动”。 */
+    // The REMINDER_NONE slot stands for the first-launch message.
     for (int e = REMINDER_NONE; e <= REMINDER_WELCOME_BACK; e++) {
       message_t m = e == REMINDER_NONE ? message_installed(l) : message_for((reminder_event_t)e, l);
       for (size_t j = 0; j < sizeof banned / sizeof *banned; j++)
         if (strstr(m.title, banned[j]) || strstr(m.body, banned[j])) clean = false;
       if (width(m.title) > 22 || width(m.body) > 40) {
-        printf("     太长：%s (%d) / %s (%d)\n", m.title, width(m.title), m.body, width(m.body));
+        printf("     too long: %s (%d) / %s (%d)\n", m.title, width(m.title), m.body, width(m.body));
         fits = false;
       }
     }
@@ -94,10 +94,10 @@ static void test_messages(void) {
         !strstr(message_installed(l).body, first)) minutes = false;
     if (!strstr(message_for(REMINDER_FIRST, l).body, home[i])) says_home = false;
   }
-  check("文案不含禁用词和会弄坏 JSON 的字符", clean);
-  check("每种语言都不会被截断", fits);
-  check("文案里的分钟数和实际一致", minutes);
-  check("第一次提醒说明要回桌面", says_home);
+  check("text: no banned words, nothing that breaks the JSON", clean);
+  check("text: fits in every language", fits);
+  check("text: minutes match the configuration", minutes);
+  check("text: first reminder mentions the home screen", says_home);
 
   static const struct { int system; language_t want; } map[] = {
     { 0, LANGUAGE_JAPANESE }, { 1, LANGUAGE_ENGLISH }, { 18, LANGUAGE_ENGLISH },
@@ -108,89 +108,89 @@ static void test_messages(void) {
   bool mapped = true;
   for (size_t i = 0; i < sizeof map / sizeof *map; i++)
     if (language_from_system(map[i].system) != map[i].want) mapped = false;
-  check("跟随系统语言，没有的语言用英文", mapped);
+  check("text: follows the system language, English for all others", mapped);
 }
 
 int main(void) {
   start(); play(50 * MIN - STEP);
-  expect("1a 不到 50 分钟不提醒", "");
+  expect("1a  nothing before 50 minutes", "");
   play(STEP);
-  expect("1b 满 50 分钟，第一次提醒", "1");
+  expect("1b  first reminder at 50 minutes", "1");
   play(25 * MIN - STEP);
-  expect("2a 不到 75 分钟不再提醒", "1");
+  expect("2a  nothing more before 75 minutes", "1");
   play(STEP);
-  expect("2b 满 75 分钟，第二次提醒", "12");
+  expect("2b  second reminder at 75 minutes", "12");
   play(105 * MIN);
-  expect("3  玩到 3 小时，保持安静", "12");
+  expect("3   quiet for the rest of 3 hours", "12");
 
   start(); play(40 * MIN); home(3 * MIN); play(10 * MIN - STEP);
-  expect("4a 短暂离开不计入游玩", "");
+  expect("4a  a short time away is not play time", "");
   play(STEP);
-  expect("4b 短暂离开不清零", "1");
+  expect("4b  a short time away does not reset", "1");
 
   start(); play(50 * MIN); home(5 * MIN);
-  expect("5a 在桌面上不弹欢迎", "1");
+  expect("5a  no welcome on the home screen", "1");
   play(0);
-  expect("5b 休息满 5 分钟，回来时欢迎", "1W");
+  expect("5b  welcome after a 5 minute break", "1W");
   play(50 * MIN - STEP);
-  expect("5c 重新计时", "1W");
+  expect("5c  timer starts over", "1W");
   play(STEP);
-  expect("5d 新一轮照常提醒", "1W1");
+  expect("5d  reminds again after the break", "1W1");
 
   start(); play(50 * MIN); home(5 * MIN - 2 * STEP); play(1 * MIN);
-  expect("5e 离开不到 5 分钟不欢迎", "1");
+  expect("5e  no welcome after less than 5 minutes", "1");
 
   start(); play(50 * MIN); sleep_console(60 * MIN); play(0);
-  expect("6a 游戏中休眠 1 小时，回来时欢迎", "1W");
+  expect("6a  welcome after an hour in rest mode", "1W");
   play(50 * MIN - STEP);
-  expect("6b 休眠不算游玩", "1W");
+  expect("6b  rest mode is not play time", "1W");
 
   start(); play(50 * MIN); home(10 * SEC); sleep_console(60 * MIN);
   home(30 * SEC); play(0);
-  expect("6c 经桌面休眠、经桌面回来（实测的样子）", "1W");
+  expect("6c  rest mode entered and left through the home screen", "1W");
 
   start(); play(40 * MIN); sleep_console(3 * MIN); play(10 * MIN - STEP);
-  expect("6d 短休眠不算游玩", "");
+  expect("6d  short rest mode is not play time", "");
   play(STEP);
-  expect("6e 短休眠不清零", "1");
+  expect("6e  short rest mode does not reset", "1");
 
   start(); play(30 * MIN); home(3 * MIN); play(20 * MIN);
-  expect("7  3 分钟内换游戏，算连续", "1");
+  expect("7   switching games within 3 minutes is continuous play", "1");
 
   start(); play(0);
-  expect("8a 启动后第一次进游戏不欢迎", "");
+  expect("8a  no welcome in the first game", "");
   start(); home(30 * MIN); play(0);
-  expect("8b 启动后在桌面久待再进游戏，也不欢迎", "");
+  expect("8b  no welcome after a long time on the home screen first", "");
 
   start(); home(180 * MIN);
-  expect("9  一直在桌面，什么都不弹", "");
+  expect("9   nothing on the home screen", "");
 
   start(); play(40 * MIN); home(5 * MIN); play(50 * MIN - STEP);
-  expect("10a 没提醒过就不欢迎，并重新计时", "");
+  expect("10a no welcome if there was no reminder", "");
   play(STEP);
-  expect("10b 重新计满 50 分钟才提醒", "1");
+  expect("10b timer starts over all the same", "1");
 
-  /* 系统时间不是输入，调整它碰不到状态机；这里只确认时钟倒退也不出错。 */
+  // The system time is not an input, so changing it cannot matter. This only covers a clock that runs back.
   start(); play(40 * MIN); now -= 60 * MIN; play(10 * MIN - STEP);
-  expect("11a 时钟倒退不误弹", "");
+  expect("11a no false reminder when the clock runs back", "");
   play(STEP);
-  expect("11b 时钟倒退不算休息", "1");
+  expect("11b a clock that runs back is not a break", "1");
 
   start(); play(50 * MIN - STEP); home(1 * MIN);
-  expect("规则6 不在桌面上弹提醒", "");
+  expect("no reminder on the home screen", "");
 
   start(); play(20 * MIN); home(4 * MIN); play(10 * MIN); home(4 * MIN);
   play(20 * MIN);
-  expect("规则3 多次短暂离开不累加成休息", "1");
+  expect("short times away do not add up to a break", "1");
 
   start(); play(80 * MIN); home(6 * MIN); play(80 * MIN);
-  expect("规则4 休息后提醒次数清零", "12W12");
+  expect("both reminders come again after a break", "12W12");
 
   start(); play(49 * MIN); now += 3256; tick(true); play(58 * SEC);
-  expect("实测的 3.3 秒延迟不当成休眠", "1");
+  expect("a 3.3 second delay (seen on a console) is not rest mode", "1");
 
   test_messages();
 
-  printf(failures ? "\n%d 项失败\n" : "\n全部通过\n", failures);
+  printf(failures ? "\n%d failed\n" : "\nall passed\n", failures);
   return failures != 0;
 }

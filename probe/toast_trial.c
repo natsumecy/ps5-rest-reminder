@@ -1,6 +1,6 @@
-/* SPDX-License-Identifier: GPL-3.0-or-later */
-/* 新样式通知的试验：进入游戏 10 秒后，每隔 8 秒弹一条，然后退出。
- * 用来看图标，以及各种语言会不会被截断。10 分钟内没进游戏就直接退出。 */
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Notification trial: 10 seconds into a game, shows one notification every 8 seconds, then exits. Shows
+// how the icon looks and whether any language is cut off. Exits if no game is opened within 10 minutes.
 #include <fcntl.h>
 #include <signal.h>
 #include <stdint.h>
@@ -32,7 +32,7 @@ static int game_in_front(void) {
 }
 
 int main(void) {
-  /* 每种语言一条最长的，再加西文的第二条。 */
+  // The longest text of each language, plus a few second reminders.
   static const struct { reminder_event_t event; language_t language; } toasts[] = {
     { REMINDER_FIRST, LANGUAGE_CHINESE_SIMPLIFIED },
     { REMINDER_FIRST, LANGUAGE_CHINESE_TRADITIONAL },

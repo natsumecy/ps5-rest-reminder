@@ -1,5 +1,5 @@
-/* SPDX-License-Identifier: GPL-3.0-or-later */
-/* 全部通知文案。改文案前先看 docs/SPEC.md 第 2 章。 */
+// SPDX-License-Identifier: GPL-3.0-or-later
+// All notification text, in every language.
 #ifndef MESSAGES_H
 #define MESSAGES_H
 
@@ -17,17 +17,17 @@ typedef enum {
 } language_t;
 
 typedef struct {
-  const char *title; /* 只说事实 */
-  const char *body;  /* 只给一个建议 */
+  const char *title; // states a fact
+  const char *body;  // makes one suggestion
 } message_t;
 
-/* 把主机的系统语言编号换成我们有的语言；没有的都用英文。 */
+// Maps the console's language number to one of ours; English for all others.
 language_t language_from_system(int system_language);
 
-/* event 不能是 REMINDER_NONE。 */
+// event must not be REMINDER_NONE.
 message_t message_for(reminder_event_t event, language_t language);
 
-/* 第一次安装后启动时弹一次，让人知道装好了。 */
+// Shown once, at the first launch after installing, to say that it works.
 message_t message_installed(language_t language);
 
 #endif

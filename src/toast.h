@@ -1,13 +1,13 @@
-/* SPDX-License-Identifier: GPL-3.0-or-later */
-/* PS5 系统样式的通知：图标、主标题、副标题。 */
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Notifications in the PS5 system style: icon, title and subtitle.
 #ifndef TOAST_H
 #define TOAST_H
 
-/* 把图标写进自己的目录，启动时调用一次。失败就用系统自带的笑脸，并返回 -1。 */
+// Writes the icon to our folder; call once at start. On failure returns -1 and a built-in icon is used.
 int toast_install_icon(void);
 
-/* 文字里不能有引号、反斜杠和换行。
- * 返回 0 表示系统接受了；失败时改弹只有文字的旧样式，并返回错误码。 */
+// The text must not contain quotes, backslashes or line breaks. Returns 0 if the system accepted it;
+// otherwise shows a plain text notification instead and returns the error code.
 int toast_show(const char *title, const char *body);
 
 #endif

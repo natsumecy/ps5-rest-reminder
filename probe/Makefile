@@ -3,7 +3,7 @@ PS5_PAYLOAD_SDK ?= $(HOME)/ps5-payload-sdk
 PS5_HOST ?= ps5
 PS5_PORT ?= 9021
 
-# Homebrew 的 LLVM 不在 PATH 里，SDK 的编译脚本需要知道它在哪。
+# Homebrew's LLVM is not in PATH; the SDK's compiler scripts need to know where it is.
 ifneq ($(wildcard /opt/homebrew/opt/llvm/bin/llvm-config),)
     export LLVM_CONFIG ?= /opt/homebrew/opt/llvm/bin/llvm-config
 endif

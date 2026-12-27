@@ -1,7 +1,7 @@
-/* SPDX-License-Identifier: GPL-3.0-or-later */
+// SPDX-License-Identifier: GPL-3.0-or-later
 #include "reminder.h"
 
-/* 主机测试版把“1 分钟”缩成 1 秒。 */
+// The test build shortens a minute to a second.
 #ifndef MINUTE_MS
 #define MINUTE_MS (60 * 1000)
 #endif
@@ -21,7 +21,8 @@ reminder_event_t reminder_tick(reminder_t *r, int64_t now_ms, bool in_game) {
   int64_t elapsed = r->started ? now_ms - r->last_ms : 0;
   if (elapsed < 0) elapsed = 0;
 
-  /* 这段时间算在上一次看到的状态头上；隔得异常久则是休眠，算离开。 */
+  // The time since the last check belongs to the state seen then. An unusually long gap is rest mode,
+  // which counts as time away.
   if (r->was_in_game && elapsed <= r->config.gap_ms) r->play_ms += elapsed;
   else r->away_ms += elapsed;
 

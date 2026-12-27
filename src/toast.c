@@ -1,4 +1,4 @@
-/* SPDX-License-Identifier: GPL-3.0-or-later */
+// SPDX-License-Identifier: GPL-3.0-or-later
 #include "toast.h"
 
 #include <fcntl.h>
@@ -10,10 +10,10 @@
 
 #include "app_dir.h"
 
-/* 签名来自 SDK samples/notify 和 samples/notify_debug。
- * JSON 字段的含义参考了 ShadowMountPlus 的 TOASTS.md 和 abhi245y/dcord：
- *   - ServiceFeedback 频道在游戏中也会显示
- *   - 第二个参数（记入通知列表）为 false 时不会弹出 */
+// Signatures from the SDK's samples/notify and samples/notify_debug. The JSON fields are explained in
+// ShadowMountPlus (TOASTS.md) and abhi245y/dcord:
+//   - the ServiceFeedback channel is also shown during games
+//   - nothing is shown when is_logged (keep it in the notification list) is false
 int sceNotificationSend(int user_id, bool is_logged, const char *payload);
 
 typedef struct {
@@ -24,8 +24,8 @@ int sceKernelSendNotificationRequest(int, notify_request_t *, size_t, int);
 
 #define EVERYONE 0xFE
 
-#define ICON_PATH APP_DIR "/round-cup.png"   /* 换图时要换文件名，系统可能缓存旧图 */
-/* 弹通知的是系统界面，它看到的 /data 是 /user/data。 */
+#define ICON_PATH APP_DIR "/round-cup.png"   // new artwork needs a new name: the system may cache the old one
+// The system UI draws the notification, and it sees /data as /user/data.
 #define ICON_OURS "{\"type\":\"Url\",\"parameters\":{\"url\":\"/user" ICON_PATH "\"}}"
 #define ICON_SYSTEM "{\"type\":\"Predefined\",\"parameters\":{\"icon\":\"community\"}}"
 

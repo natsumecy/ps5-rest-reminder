@@ -1,6 +1,7 @@
-/* SPDX-License-Identifier: GPL-3.0-or-later */
-/* PS5 常驻 payload：每 2 秒看一眼游戏是否在前台，交给状态机决定要不要弹通知。
- * 只写自己的目录，不联网，不碰其他进程（唯一例外：结束自己的旧实例）。 */
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Resident payload: every 2 seconds it checks whether a game is on screen and lets the state machine
+// (reminder.c) decide which notification to show, if any. Writes only to its own folder, uses no
+// network and touches no other process, except to end an older copy of itself.
 #include <errno.h>
 #include <fcntl.h>
 #include <signal.h>
@@ -22,7 +23,7 @@
 #include "reminder.h"
 #include "toast.h"
 
-/* 版本号来自 VERSION 文件，由 Makefile 传入。 */
+// From the VERSION file, passed in by the Makefile.
 #ifndef VERSION
 #error "build with make"
 #endif
@@ -35,7 +36,7 @@
 #define SYSTEM_PARAM_LANGUAGE 1
 #define PROCESS_NAME "rest-reminder.elf"
 
-/* 签名来源和实测结果见 probe/main.c 与 docs/SPEC.md 第 4 章。 */
+// Where these signatures come from and how they behave on a console: probe/main.c.
 int sceSystemServiceGetAppIdOfRunningBigApp(void);
 int sceSystemServiceGetAppTitleId(int app_id, char *title_id);
 int sceSystemServiceGetAppFocusedAppStatus(void *status, void *spare);
@@ -43,7 +44,7 @@ int sceSystemServiceParamGetInt(int param_id, int *value);
 
 static int log_fd = -1;
 
-/* 日志写不了就算了，不影响提醒。 */
+// Reminders go on even if the log cannot be written.
 static void log_event(const char *fmt, ...) {
   char line[512];
   time_t now = time(NULL);
@@ -66,10 +67,10 @@ static void log_event(const char *fmt, ...) {
   (void)!write(log_fd, line, n);
 }
 
-/* 保证只有一个实例：后启动的接替先启动的。
- * 锁被占着，就说明锁文件里的 pid 是活着的旧实例，不会误杀别的进程。 */
+// Keeps a single instance: a newer launch takes over from the running one. While the lock is held, the
+// pid in the lock file is that live older copy, so no other process can be hit.
 static int become_only_instance(bool *first_install) {
-  /* 锁文件从没有过，就是第一次安装。 */
+  // No lock file yet means a first install.
   int fd = open(LOCK_PATH, O_RDWR | O_CREAT | O_EXCL, 0644);
   *first_install = fd >= 0;
   if (fd < 0) fd = open(LOCK_PATH, O_RDWR | O_CREAT, 0644);
@@ -80,15 +81,15 @@ static int become_only_instance(bool *first_install) {
       char pid[16];
       int n = snprintf(pid, sizeof pid, "%d\n", (int)getpid());
       if (ftruncate(fd, 0) || pwrite(fd, pid, (size_t)n, 0) != n) break;
-      return 0;   /* fd 一直开着，进程结束时锁自动释放 */
+      return 0;   // fd stays open: the lock goes when the process ends
     }
     if (errno != EWOULDBLOCK) break;
-    usleep(200 * 1000);   /* 对方可能刚拿到锁，等它写好 pid */
+    usleep(200 * 1000);   // the holder may not have written its pid yet
     if (i > 0) {
       char buf[16] = {0};
       if (pread(fd, buf, sizeof buf - 1, 0) > 0) {
         int old = atoi(buf);
-        /* 再确认一次锁仍被占着，缩小 pid 过期的可能。 */
+        // Check the lock again, so that a stale pid is not used.
         if (old > 1 && old != getpid() && flock(fd, LOCK_EX | LOCK_NB)) kill(old, SIGTERM);
         else flock(fd, LOCK_UN);
       }
@@ -107,7 +108,7 @@ static void detach_stdio(void) {
   if (fd > 2) close(fd);
 }
 
-/* 读不到前台时当作不在游戏里：宁可少提醒，也不乱提醒。 */
+// If the focused app cannot be read, assume no game: better to miss a reminder than to show a wrong one.
 static bool game_in_front(void) {
   static unsigned char status[4096] __attribute__((aligned(16)));
   static unsigned char spare[4096] __attribute__((aligned(16)));
@@ -128,11 +129,11 @@ static bool game_in_front(void) {
   memcpy(&focused, status, sizeof focused);
   if (focused != game) return false;
 
-  /* 系统自带的应用不是游戏。 */
+  // Built-in system apps are not games.
   return sceSystemServiceGetAppTitleId(game, title) || strncmp(title, "NPXS", 4);
 }
 
-/* 每次弹通知前现查，玩家改了系统语言也能跟上。读不到就用英文。 */
+// Read before every notification, so a language change is picked up. English if it cannot be read.
 static language_t current_language(void) {
   int language = -1;
   if (sceSystemServiceParamGetInt(SYSTEM_PARAM_LANGUAGE, &language)) language = -1;
@@ -146,7 +147,7 @@ int main(void) {
 
   signal(SIGPIPE, SIG_IGN);
 #ifdef __PROSPERO__
-  /* 让人在 Payload Manager 的进程列表里认得出来，也能从那里关掉。 */
+  // The name Payload Manager lists it under, and where it can be ended.
   syscall(SYS_thr_set_name, -1, PROCESS_NAME);
 #endif
   if (mkdir(APP_DIR, 0755) && errno != EEXIST) {

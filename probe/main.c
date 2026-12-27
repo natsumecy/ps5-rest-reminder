@@ -1,17 +1,21 @@
-/* SPDX-License-Identifier: GPL-3.0-or-later */
-/* 第 0 步：只读探测。每 2 秒记录一次“谁在前台”和两种时钟，只写自己的日志。
- *
- * 函数签名的来源（都是公开源码里的实际调用，作者称在主机上验证过）：
- *   sceSystemServiceGetAppFocusedAppStatus
- *     - coru182/PS5-Control-Hub src/kbm_bridge.c，固件 11.60，两个缓冲区参数
- *     - codevski/ps-floppy src/platform_ps5.c，固件 13.60，一个缓冲区参数
- *     两者都把第一个缓冲区的前 32 位当作前台应用编号。这里传两个缓冲区，
- *     多出的参数在只收一个参数的版本里会被忽略。
- *   sceSystemServiceGetAppIdOfRunningBigApp / GetAppTitleId
- *     - ps5-payload-dev/websrv、etaHEN 等
- *   sceKernelSendNotificationRequest
- *     - SDK samples/notify_debug
- * 2026-12-26 在固件 13.60 上实测可用，结果见 docs/SPEC.md 第 4 章。 */
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Read-only probe: every 2 seconds, logs which app is in front and two clocks. Writes only its own log.
+//
+// The signatures come from calls in public source code whose authors report testing them on a console:
+//   sceSystemServiceGetAppFocusedAppStatus
+//     - coru182/PS5-Control-Hub src/kbm_bridge.c, firmware 11.60, two buffers
+//     - codevski/ps-floppy src/platform_ps5.c, firmware 13.60, one buffer
+//     Both read the focused app's ID from the first 32 bits of the first buffer. Two buffers are passed
+//     here; a version that takes one ignores the second.
+//   sceSystemServiceGetAppIdOfRunningBigApp, sceSystemServiceGetAppTitleId
+//     - ps5-payload-dev/websrv, etaHEN and others
+//   sceKernelSendNotificationRequest
+//     - SDK samples/notify_debug
+//
+// Results on firmware 13.60 (2026-12-26): the focused ID equals the running game's ID while the game is
+// on screen, and is the home screen's (NPXS40087) otherwise, even with the game suspended behind it.
+// The call fails with 0x80a10009 for a few seconds while the system UI restarts. The process survives
+// rest mode, and both clocks keep running through it.
 #include <errno.h>
 #include <fcntl.h>
 #include <signal.h>
@@ -27,8 +31,8 @@
 #define LOG_PATH LOG_DIR "/probe.log"
 #define LOG_MAX (1024 * 1024)
 #define INTERVAL_SEC 2
-#define MAX_SAMPLES 1800     /* 醒着约 60 分钟后自动退出 */
-#define NOTIFY_AFTER 10      /* 有游戏在运行约 20 秒后弹通知 */
+#define MAX_SAMPLES 1800     // exits after about 60 minutes awake
+#define NOTIFY_AFTER 10      // notification after a game has run for about 20 seconds
 
 typedef struct notify_request {
   char useless1[45];
@@ -46,7 +50,7 @@ static int64_t clock_ms(clockid_t id) {
   return (int64_t)ts.tv_sec * 1000 + ts.tv_nsec / 1000000;
 }
 
-/* 编号对应的应用代号；查不到时为 "-"。 */
+// The title ID of an app, or "-" if unknown.
 static void title_of(int app_id, char out[16]) {
   char buf[256] = {0};
   strcpy(out, "-");
@@ -59,7 +63,7 @@ static void title_of(int app_id, char out[16]) {
 static int log_line(int fd, const char *line) {
   size_t len = strlen(line);
   if (write(fd, line, len) != (ssize_t)len) return -1;
-  fsync(fd);   /* 休眠或断电也不丢已写的行 */
+  fsync(fd);   // keep written lines through rest mode or a power cut
   return 0;
 }
 
@@ -96,7 +100,7 @@ int main(void) {
   printf("probe: running, log at %s\n", LOG_PATH);
   fflush(stdout);
 
-  /* 与启动它的网络连接脱开，之后只写日志。 */
+  // Let go of the connection that launched it; only the log is written from here on.
   int null_fd = open("/dev/null", O_RDWR);
   if (null_fd >= 0) {
     dup2(null_fd, 0); dup2(null_fd, 1); dup2(null_fd, 2);
@@ -121,7 +125,7 @@ int main(void) {
     title_of(big, big_title);
     title_of(rc ? 0 : w[0], focus_title);
 
-    /* same=1：前台就是正在运行的游戏；-1：读不到。 */
+    // same=1: the running game is in front; -1: could not be read.
     int same = rc ? -1 : (big > 0 && w[0] == big);
     snprintf(line, sizeof line,
              "mono=%lld real=%lld dmono=%lld dreal=%lld big=0x%x(%s) "
@@ -136,7 +140,7 @@ int main(void) {
     if (log_line(fd, line)) return 1;
     if (!fstat(fd, &st) && st.st_size > LOG_MAX) { why = "log size"; break; }
 
-    /* 不依赖前台判断，这样即使判断失败也能单独验证通知。 */
+    // Does not depend on the focus check, so notifications are tested even if that fails.
     game_ticks = big > 0 ? game_ticks + 1 : 0;
     if (!notified && game_ticks >= NOTIFY_AFTER) {
       notified = 1;

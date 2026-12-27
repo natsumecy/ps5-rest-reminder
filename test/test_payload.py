@@ -1,5 +1,6 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
-"""跑真正的 main.c（系统调用由 fake_ps5.c 顶替），“1 分钟”缩成 100 毫秒。"""
+"""Runs the real main.c, with fake_ps5.c for the system calls and minutes shortened to 100 ms.
+usage: test_payload.py <fake_payload> <data folder>"""
 import json, os, pathlib, shutil, subprocess, sys, time
 
 exe, root = os.path.abspath(sys.argv[1]), pathlib.Path(sys.argv[2])
@@ -34,7 +35,7 @@ def notes():
 def launch():
     p = subprocess.Popen([exe], stdout=subprocess.PIPE, text=True)
     procs.append(p)
-    return p, p.stdout.read().strip()  # 读到 EOF 说明它已和启动者脱开
+    return p, p.stdout.read().strip()  # EOF: it has let go of its launcher
 
 
 def play(m):
@@ -47,53 +48,53 @@ try:
     (root / "language").write_text("11")
     screen("h")
     a, out = launch()
-    check("启动后脱离启动者，留在后台", out == f"rest-reminder {VERSION}: running" and a.poll() is None, out)
+    check("lets go of its launcher and stays in the background", out == f"rest-reminder {VERSION}: running" and a.poll() is None, out)
 
     time.sleep(0.5)
-    check("第一次安装后启动，弹一次“已启动”", [n[1] for n in notes()] == ["Rest Reminder 已启动"], notes())
+    check("first launch says that it is on", [n[1] for n in notes()] == ["Rest Reminder 已启动"], notes())
     (root / "toasts").unlink()
 
     b, _ = launch()
     try: a.wait(3)
     except subprocess.TimeoutExpired: pass
-    check("12 连续启动两次，只留后一个", a.poll() is not None and b.poll() is None)
+    check("a second launch replaces the first", a.poll() is not None and b.poll() is None)
 
     screen("n"); time.sleep(55 * MIN)
     screen("e"); time.sleep(10 * MIN)
-    check("再次启动不弹“已启动”；系统应用、读取失败时不提醒", notes() == [], notes())
+    check("later launches are silent; system apps and failed calls are not games", notes() == [], notes())
 
     play(40)
-    check("不到时间不提醒", notes() == [], notes())
+    check("nothing before the time is up", notes() == [], notes())
     play(20)
-    check("第一次提醒", len(notes()) == 1 and notes()[0][1] == "已连续游玩 50 分钟", notes())
+    check("first reminder", len(notes()) == 1 and notes()[0][1] == "已连续游玩 50 分钟", notes())
     play(25)
-    check("第二次提醒", len(notes()) == 2, notes())
+    check("second reminder", len(notes()) == 2, notes())
     screen("h"); time.sleep(10 * MIN)
-    check("桌面上不弹", len(notes()) == 2, notes())
+    check("nothing on the home screen", len(notes()) == 2, notes())
     play(3)
-    check("回来了", len(notes()) == 3 and notes()[2][1] == "休息完成", notes())
-    check("通知都来自同一个实例", {n[0] for n in notes()} == {str(b.pid)}, notes())
+    check("welcome back", len(notes()) == 3 and notes()[2][1] == "休息完成", notes())
+    check("all notifications come from one instance", {n[0] for n in notes()} == {str(b.pid)}, notes())
 
     icon = json.loads((root / "toasts").read_text().splitlines()[-1].split(" ", 1)[1])["rawData"]["viewData"]["icon"]
-    check("通知用自己的图标，图标文件完整", icon["parameters"].get("url") == f"/user{root}/round-cup.png"
+    check("uses its own icon, written in full", icon["parameters"].get("url") == f"/user{root}/round-cup.png"
           and (root / "round-cup.png").read_bytes() == pathlib.Path("assets/icon.png").read_bytes(), icon)
 
     (root / "language").write_text("1")
     (root / "reject").touch()
     play(52)
     plain = root / "notifications"
-    check("系统改成英文后用英文；新样式被拒绝时退回旧样式", len(notes()) == 3 and plain.exists()
+    check("follows a change to English; plain fallback when refused", len(notes()) == 3 and plain.exists()
           and plain.read_text().count("50 minutes of play") == 1)
 
-    # 日志超过上限时清空重写，不会无限增长
+    # The log starts over when it reaches its limit.
     log = root / "reminder.log"
     text = log.read_text()
-    check("日志记录了版本、切换和提醒", all(w in text for w in
+    check("log has the version, changes and reminders", all(w in text for w in
           (f"start version={VERSION} ", "PLAYING", "AWAY", "notify first rc=0x0", "notify welcome-back", "focus rc=0x80a10009")), text)
     with log.open("a") as f: f.write("x" * 300_000)
     screen("h"); time.sleep(0.5)
-    check("日志限制大小", log.stat().st_size < 1000, log.stat().st_size)
-    check("全程没有崩溃", b.poll() is None, b.poll())
+    check("log size is limited", log.stat().st_size < 1000, log.stat().st_size)
+    check("still running at the end", b.poll() is None, b.poll())
 finally:
     for p in procs:
         if p.poll() is None: p.kill()

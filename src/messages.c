@@ -1,9 +1,9 @@
-/* SPDX-License-Identifier: GPL-3.0-or-later */
+// SPDX-License-Identifier: GPL-3.0-or-later
 #include "messages.h"
 
-/* 通知太长会被省略号截断：主机上实测副标题约显示 42 个英文字母。
- * 上限按“英文 1、中日韩 2”计宽度：主标题 22，副标题 40。测试会检查。
- * 标题里的分钟数要和 REMINDER_DEFAULT_CONFIG 一致，测试也会检查。 */
+// Long text is cut off with an ellipsis: about 42 Latin letters of the subtitle fit on the console.
+// Counting Latin letters as 1 and CJK as 2, titles may be up to 22 wide and subtitles up to 40. The
+// tests check this, and that the minutes match REMINDER_DEFAULT_CONFIG.
 static const message_t MESSAGES[LANGUAGE_COUNT][4] = {
   [LANGUAGE_ENGLISH] = {
     [REMINDER_FIRST] = { "50 minutes of play", "Take a break on the home screen." },
@@ -55,7 +55,7 @@ static const message_t INSTALLED[LANGUAGE_COUNT] = {
 language_t language_from_system(int system_language) {
   switch (system_language) {
   case 0: return LANGUAGE_JAPANESE;
-  case 2: case 22: return LANGUAGE_FRENCH;   /* 法国、加拿大 */
+  case 2: case 22: return LANGUAGE_FRENCH;   // France, Canada
   case 4: return LANGUAGE_GERMAN;
   case 9: return LANGUAGE_KOREAN;
   case 10: return LANGUAGE_CHINESE_TRADITIONAL;
