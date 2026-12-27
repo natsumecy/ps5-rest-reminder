@@ -1,3 +1,4 @@
+/* SPDX-License-Identifier: GPL-3.0-or-later */
 /* PS5 常驻 payload：每 2 秒看一眼游戏是否在前台，交给状态机决定要不要弹通知。
  * 只写自己的目录，不联网，不碰其他进程（唯一例外：结束自己的旧实例）。 */
 #include <errno.h>
@@ -12,6 +13,9 @@
 #include <sys/stat.h>
 #include <time.h>
 #include <unistd.h>
+#ifdef __PROSPERO__
+#include <sys/syscall.h>
+#endif
 
 #include "app_dir.h"
 #include "messages.h"
@@ -25,8 +29,9 @@
 #define LOCK_PATH APP_DIR "/reminder.lock"
 #define LOG_MAX (256 * 1024)
 #define SYSTEM_PARAM_LANGUAGE 1
+#define PROCESS_NAME "rest-reminder.elf"
 
-/* 签名来源和实测结果见 probe/main.c 与 README 第 4 章。 */
+/* 签名来源和实测结果见 probe/main.c 与 docs/SPEC.md 第 4 章。 */
 int sceSystemServiceGetAppIdOfRunningBigApp(void);
 int sceSystemServiceGetAppTitleId(int app_id, char *title_id);
 int sceSystemServiceGetAppFocusedAppStatus(void *status, void *spare);
@@ -133,6 +138,10 @@ int main(void) {
   bool was_in_game = false;
 
   signal(SIGPIPE, SIG_IGN);
+#ifdef __PROSPERO__
+  /* 让人在 Payload Manager 的进程列表里认得出来，也能从那里关掉。 */
+  syscall(SYS_thr_set_name, -1, PROCESS_NAME);
+#endif
   if (mkdir(APP_DIR, 0755) && errno != EEXIST) {
     printf("rest-reminder: mkdir failed, errno=%d\n", errno);
     return 1;

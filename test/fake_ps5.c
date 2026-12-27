@@ -1,3 +1,4 @@
+/* SPDX-License-Identifier: GPL-3.0-or-later */
 /* 在电脑上顶替 PS5 系统调用，让真正的 main.c 能跑起来。
  * APP_DIR/screen 的首字母决定画面：g 游戏，h 桌面（游戏挂在后台），
  * e 读取失败，n 系统应用。新样式通知写进 APP_DIR/toasts；APP_DIR/reject 存在时

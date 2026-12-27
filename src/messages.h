@@ -1,4 +1,5 @@
-/* 全部通知文案。改文案前先看 README 第 2 章。 */
+/* SPDX-License-Identifier: GPL-3.0-or-later */
+/* 全部通知文案。改文案前先看 docs/SPEC.md 第 2 章。 */
 #ifndef MESSAGES_H
 #define MESSAGES_H
 

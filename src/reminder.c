@@ -1,3 +1,4 @@
+/* SPDX-License-Identifier: GPL-3.0-or-later */
 #include "reminder.h"
 
 /* 主机测试版把“1 分钟”缩成 1 秒。 */

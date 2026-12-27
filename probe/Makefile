@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
 PS5_PAYLOAD_SDK ?= $(HOME)/ps5-payload-sdk
 PS5_HOST ?= ps5
 PS5_PORT ?= 9021

@@ -1,3 +1,4 @@
+/* SPDX-License-Identifier: GPL-3.0-or-later */
 #include "messages.h"
 
 /* 通知太长会被省略号截断：主机上实测副标题约显示 42 个英文字母。

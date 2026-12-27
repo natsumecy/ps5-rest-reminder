@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
 """画图标：冒热气的圆底杯子，透明背景。照着 PS5 系统图标的风格：实心剪影、部件之间留缝、
 线条端头平切、圆角很小。生成 assets/icon.png 和 src/icon.inc。
 改图标就改这里，同时换掉 src/toast.c 里的文件名，再运行 make icon。"""

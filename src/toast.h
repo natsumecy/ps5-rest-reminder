@@ -1,3 +1,4 @@
+/* SPDX-License-Identifier: GPL-3.0-or-later */
 /* PS5 系统样式的通知：图标、主标题、副标题。 */
 #ifndef TOAST_H
 #define TOAST_H

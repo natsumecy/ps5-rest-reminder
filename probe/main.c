@@ -1,3 +1,4 @@
+/* SPDX-License-Identifier: GPL-3.0-or-later */
 /* 第 0 步：只读探测。每 2 秒记录一次“谁在前台”和两种时钟，只写自己的日志。
  *
  * 函数签名的来源（都是公开源码里的实际调用，作者称在主机上验证过）：
@@ -10,7 +11,7 @@
  *     - ps5-payload-dev/websrv、etaHEN 等
  *   sceKernelSendNotificationRequest
  *     - SDK samples/notify_debug
- * 2026-12-26 在固件 13.60 上实测可用，结果见 README 第 4 章。 */
+ * 2026-12-26 在固件 13.60 上实测可用，结果见 docs/SPEC.md 第 4 章。 */
 #include <errno.h>
 #include <fcntl.h>
 #include <signal.h>

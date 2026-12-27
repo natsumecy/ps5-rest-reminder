@@ -1,3 +1,4 @@
+/* SPDX-License-Identifier: GPL-3.0-or-later */
 /* 新样式通知的试验：进入游戏 10 秒后，每隔 8 秒弹一条，然后退出。
  * 用来看图标，以及各种语言会不会被截断。10 分钟内没进游戏就直接退出。 */
 #include <fcntl.h>

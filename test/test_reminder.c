@@ -1,4 +1,5 @@
-/* README 第 6 章的验收测试（第 12 条“只有一个实例”属于 payload，不在这里）。 */
+/* SPDX-License-Identifier: GPL-3.0-or-later */
+/* docs/SPEC.md 第 6 章的验收测试（第 12 条“只有一个实例”属于 payload，不在这里）。 */
 #include <stdio.h>
 #include <string.h>
 

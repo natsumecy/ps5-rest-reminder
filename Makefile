@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
 # make        编译 PS5 正式版和测试版
 # make test   在电脑上测试
 # make send ELF=... PS5_HOST=...   发送到主机上的 elfldr

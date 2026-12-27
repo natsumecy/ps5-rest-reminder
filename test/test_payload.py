@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
 """跑真正的 main.c（系统调用由 fake_ps5.c 顶替），“1 分钟”缩成 100 毫秒。"""
 import json, os, pathlib, shutil, subprocess, sys, time
 

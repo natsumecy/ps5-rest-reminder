@@ -1,4 +1,5 @@
-/* 休息提醒的状态机。不含任何 PS5 系统调用，规则见 README 第 3 章。 */
+/* SPDX-License-Identifier: GPL-3.0-or-later */
+/* 休息提醒的状态机。不含任何 PS5 系统调用，规则见 docs/SPEC.md 第 3 章。 */
 #ifndef REMINDER_H
 #define REMINDER_H
 
