@@ -28,7 +28,7 @@ Notifications follow your system language: English, Simplified and Traditional C
 
 ## Install
 
-You need `rest-reminder.elf`. Download it from the Releases page, or [build it yourself](#build).
+You need `rest-reminder.elf`. Download it from the [Releases page](https://github.com/natsumecy/ps5-rest-reminder/releases), or [build it yourself](#build).
 
 **With [Payload Manager](https://github.com/itsPLK/ps5-payload-manager)**
 

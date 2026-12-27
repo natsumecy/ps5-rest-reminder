@@ -28,7 +28,7 @@
 
 ## 安装
 
-先准备好 `rest-reminder.elf`：从 Releases 页面下载，或者[自己编译](#编译)。
+先准备好 `rest-reminder.elf`：从 [Releases 页面](https://github.com/natsumecy/ps5-rest-reminder/releases)下载，或者[自己编译](#编译)。
 
 **用 [Payload Manager](https://github.com/itsPLK/ps5-payload-manager)**
 
