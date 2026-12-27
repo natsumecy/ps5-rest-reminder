@@ -54,6 +54,8 @@
 nc <PS5 的 IP 地址> 9021 < rest-reminder.elf
 ```
 
+> **请保持系统通知开启。** 提醒就是普通的 PS5 系统通知。如果关闭了弹出通知、设置了游戏中不显示通知，或者开着勿扰模式，可能就看不到提醒。
+
 ### 自动启动
 
 主机重启后，payload 需要重新运行。不想每次手动启动的话，在 Payload Manager 的 **Autoload** 页面里加上 `rest-reminder.elf`，以后 Payload Manager 启动时就会带上它。

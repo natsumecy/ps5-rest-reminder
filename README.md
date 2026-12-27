@@ -67,6 +67,9 @@ You need a jailbroken PS5 that can run ELF payloads, and `rest-reminder.elf`. Do
 nc <PS5 IP address> 9021 < rest-reminder.elf
 ```
 
+> **Keep notifications on.** Reminders are ordinary PS5 system notifications. If you turn off pop-up
+> notifications, block them during games or use Do Not Disturb, you may not see any reminders.
+
 ### Start it automatically
 
 A payload doesn't survive a restart. To avoid launching it by hand every time, add `rest-reminder.elf` to the **Autoload** tab in Payload Manager. It will then start whenever Payload Manager does.
