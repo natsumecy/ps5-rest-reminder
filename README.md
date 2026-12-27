@@ -30,6 +30,10 @@ I don't think I'm the only one. Many people love games as much as I do and put u
 thing. I made Rest Reminder for them, and for anyone who loses track of time: a quiet word at the
 right moment, so that you stop while it still feels good and look forward to coming back.
 
+The idea comes from Nintendo. I miss the days when its games looked after you from the inside: in the
+middle of an adventure, *Super Mario 3D Land* would suggest a rest before you got tired. It never felt
+like a warning, more like part of the game. I wanted some of that kindness on the PS5.
+
 A break may not prevent motion sickness, and this is not medical advice. If you already feel unwell,
 don't wait for a reminder.
 
