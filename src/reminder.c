@@ -1,6 +1,9 @@
 #include "reminder.h"
 
+/* 主机测试版把“1 分钟”缩成 1 秒。 */
+#ifndef MINUTE_MS
 #define MINUTE_MS (60 * 1000)
+#endif
 
 const reminder_config_t REMINDER_DEFAULT_CONFIG = {
   .first_ms = 50 * MINUTE_MS,

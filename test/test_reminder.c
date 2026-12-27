@@ -2,6 +2,7 @@
 #include <stdio.h>
 #include <string.h>
 
+#include "../src/messages.h"
 #include "../src/reminder.h"
 
 #define SEC 1000LL
@@ -40,6 +41,31 @@ static void expect(const char *name, const char *want) {
   printf("%s %s", ok ? "ok  " : "FAIL", name);
   if (!ok) { printf("  want \"%s\" got \"%s\"", want, events); failures++; }
   printf("\n");
+}
+
+static void check(const char *name, bool ok) {
+  printf("%s %s\n", ok ? "ok  " : "FAIL", name);
+  if (!ok) failures++;
+}
+
+static void test_messages(void) {
+  static const char *const banned[] = {
+    "沉迷", "过度", "超过", "警告", "必须", "应该", "！", "!", "\"", "\\", "\n",
+  };
+  const reminder_config_t *c = &REMINDER_DEFAULT_CONFIG;
+  char first[64], second[64];
+  bool clean = true;
+  for (int e = REMINDER_FIRST; e <= REMINDER_WELCOME_BACK; e++) {
+    message_t m = message_for((reminder_event_t)e);
+    for (size_t i = 0; i < sizeof banned / sizeof *banned; i++)
+      if (strstr(m.title, banned[i]) || strstr(m.body, banned[i])) clean = false;
+  }
+  check("文案不含禁用词和会弄坏 JSON 的字符", clean);
+  snprintf(first, sizeof first, "已连续游玩 %d 分钟", (int)(c->first_ms / MIN));
+  snprintf(second, sizeof second, "已连续游玩 %d 分钟", (int)(c->second_ms / MIN));
+  check("标题里的分钟数和实际一致", !strcmp(message_for(REMINDER_FIRST).title, first) &&
+                                    !strcmp(message_for(REMINDER_SECOND).title, second));
+  check("第一次提醒带上“回桌面”", strstr(message_for(REMINDER_FIRST).body, "回桌面"));
 }
 
 int main(void) {
@@ -119,6 +145,8 @@ int main(void) {
 
   start(); play(49 * MIN); now += 3256; tick(true); play(58 * SEC);
   expect("实测的 3.3 秒延迟不当成休眠", "1");
+
+  test_messages();
 
   printf(failures ? "\n%d 项失败\n" : "\n全部通过\n", failures);
   return failures != 0;
