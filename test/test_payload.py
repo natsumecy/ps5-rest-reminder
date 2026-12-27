@@ -69,8 +69,8 @@ try:
     check("通知都来自同一个实例", {n[0] for n in notes()} == {str(b.pid)}, notes())
 
     icon = json.loads((root / "toasts").read_text().splitlines()[-1].split(" ", 1)[1])["rawData"]["viewData"]["icon"]
-    check("通知用自己的图标，图标文件完整", icon["parameters"].get("url") == f"/user{root}/cup.png"
-          and (root / "cup.png").read_bytes() == pathlib.Path("assets/icon.png").read_bytes(), icon)
+    check("通知用自己的图标，图标文件完整", icon["parameters"].get("url") == f"/user{root}/round-cup.png"
+          and (root / "round-cup.png").read_bytes() == pathlib.Path("assets/icon.png").read_bytes(), icon)
 
     (root / "language").write_text("1")
     (root / "reject").touch()

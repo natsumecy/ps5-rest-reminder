@@ -23,7 +23,7 @@ int sceKernelSendNotificationRequest(int, notify_request_t *, size_t, int);
 
 #define EVERYONE 0xFE
 
-#define ICON_PATH APP_DIR "/cup.png"   /* 换图时要换文件名，系统可能缓存旧图 */
+#define ICON_PATH APP_DIR "/round-cup.png"   /* 换图时要换文件名，系统可能缓存旧图 */
 /* 弹通知的是系统界面，它看到的 /data 是 /user/data。 */
 #define ICON_OURS "{\"type\":\"Url\",\"parameters\":{\"url\":\"/user" ICON_PATH "\"}}"
 #define ICON_SYSTEM "{\"type\":\"Predefined\",\"parameters\":{\"icon\":\"community\"}}"

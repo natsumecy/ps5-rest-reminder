@@ -1,4 +1,4 @@
-"""画图标：咖啡杯，透明背景。照着 PS5 系统图标的风格：实心剪影、部件之间留缝、
+"""画图标：冒热气的圆底杯子，透明背景。照着 PS5 系统图标的风格：实心剪影、部件之间留缝、
 线条端头平切、圆角很小。生成 assets/icon.png 和 src/icon.inc。
 改图标就改这里，同时换掉 src/toast.c 里的文件名，再运行 make icon。"""
 import math, pathlib, struct, sys, zlib
@@ -23,9 +23,8 @@ def steam(x, y, x0):
 
 def inside(x, y):
     if y < 96: return steam(x, y, 88) or steam(x, y, 128)
-    if box(x, y, 48, 104, 168, 196, 4, 50): return True                       # 杯身
-    if x > 160 and 15 <= math.hypot(x - 172, y - 138) <= 30: return True      # 把手
-    return box(x, y, 34, 208, 182, 221, 2, 11)                                # 杯碟
+    if box(x, y, 48, 104, 168, 196, 4, 50): return True                       # 杯身，圆底
+    return x > 160 and 15 <= math.hypot(x - 172, y - 138) <= 30               # 把手
 
 
 def png(rows):
@@ -38,9 +37,9 @@ def png(rows):
             + chunk(b"IDAT", zlib.compress(raw, 9)) + chunk(b"IEND", b""))
 
 
-OFFSET_X, OFFSET_Y = 10, -2   # 把整个图形挪到画布正中
+SCALE, CENTER_X, CENTER_Y = 1.14, 125, 118   # 放大，并把图形中心对准画布正中
 steps = [(i + .5) / SAMPLES for i in range(SAMPLES)]
-mask = [[round(255 * sum(inside(x + dx - OFFSET_X, y + dy - OFFSET_Y) for dx in steps for dy in steps) / SAMPLES ** 2)
+mask = [[round(255 * sum(inside((x + dx - 128) / SCALE + CENTER_X, (y + dy - 128) / SCALE + CENTER_Y) for dx in steps for dy in steps) / SAMPLES ** 2)
          for x in range(SIZE)] for y in range(SIZE)]
 data = png([[(255, 255, 255, a) for a in row] for row in mask])
 
