@@ -17,6 +17,7 @@ endif
 HOST_CC ?= clang
 # macOS 27 SDK 与 Xcode 自带的 ld 不兼容，装了 lld 就用它。
 HOST_LDFLAGS ?= $(if $(shell command -v ld.lld),-fuse-ld=lld)
+VERSION := $(shell cat VERSION)
 WARN := -Wall -Wextra -Werror
 HOST_CFLAGS := $(WARN) -g -fsanitize=address,undefined $(HOST_LDFLAGS)
 
@@ -27,12 +28,12 @@ FAKE_DIR := $(CURDIR)/build/fake-data
 
 all: build/rest-reminder.elf build/rest-reminder-test.elf
 
-build/rest-reminder.elf: $(SRC) $(HDR) | build
-	$(PS5_CC) $(WARN) -O2 -o $@ $(SRC) $(PS5_LIBS)
+build/rest-reminder.elf: $(SRC) $(HDR) VERSION | build
+	$(PS5_CC) $(WARN) -O2 -DVERSION='"$(VERSION)"' -o $@ $(SRC) $(PS5_LIBS)
 
 # 测试版：50 分钟变 50 秒，75 分钟变 75 秒，休息 5 分钟变 5 秒。
-build/rest-reminder-test.elf: $(SRC) $(HDR) | build
-	$(PS5_CC) $(WARN) -O2 -DMINUTE_MS=1000 -o $@ $(SRC) $(PS5_LIBS)
+build/rest-reminder-test.elf: $(SRC) $(HDR) VERSION | build
+	$(PS5_CC) $(WARN) -O2 -DVERSION='"$(VERSION)-test"' -DMINUTE_MS=1000 -o $@ $(SRC) $(PS5_LIBS)
 
 # 新样式通知的试验程序，见 probe/toast_trial.c。
 trial: build/toast-trial.elf
@@ -47,8 +48,8 @@ test: build/test_reminder build/fake_payload
 build/test_reminder: test/test_reminder.c src/reminder.c src/messages.c $(HDR) | build
 	$(HOST_CC) $(HOST_CFLAGS) -o $@ test/test_reminder.c src/reminder.c src/messages.c
 
-build/fake_payload: test/fake_ps5.c $(SRC) $(HDR) | build
-	$(HOST_CC) $(HOST_CFLAGS) -DMINUTE_MS=100 -DTICK_MS=50 -DAPP_DIR='"$(FAKE_DIR)"' -o $@ test/fake_ps5.c $(SRC)
+build/fake_payload: test/fake_ps5.c $(SRC) $(HDR) VERSION | build
+	$(HOST_CC) $(HOST_CFLAGS) -DVERSION='"$(VERSION)"' -DMINUTE_MS=100 -DTICK_MS=50 -DAPP_DIR='"$(FAKE_DIR)"' -o $@ test/fake_ps5.c $(SRC)
 
 # 像素图在 tools/make_icon.py 里。
 icon:

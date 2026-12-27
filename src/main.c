@@ -22,6 +22,10 @@
 #include "reminder.h"
 #include "toast.h"
 
+/* 版本号来自 VERSION 文件，由 Makefile 传入。 */
+#ifndef VERSION
+#error "build with make"
+#endif
 #ifndef TICK_MS
 #define TICK_MS 2000
 #endif
@@ -64,8 +68,11 @@ static void log_event(const char *fmt, ...) {
 
 /* 保证只有一个实例：后启动的接替先启动的。
  * 锁被占着，就说明锁文件里的 pid 是活着的旧实例，不会误杀别的进程。 */
-static int become_only_instance(void) {
-  int fd = open(LOCK_PATH, O_RDWR | O_CREAT, 0644);
+static int become_only_instance(bool *first_install) {
+  /* 锁文件从没有过，就是第一次安装。 */
+  int fd = open(LOCK_PATH, O_RDWR | O_CREAT | O_EXCL, 0644);
+  *first_install = fd >= 0;
+  if (fd < 0) fd = open(LOCK_PATH, O_RDWR | O_CREAT, 0644);
   if (fd < 0) return -1;
 
   for (int i = 0; i < 25; i++) {
@@ -135,7 +142,7 @@ static language_t current_language(void) {
 int main(void) {
   static const char *const names[] = { "none", "first", "second", "welcome-back" };
   reminder_t reminder;
-  bool was_in_game = false;
+  bool was_in_game = false, first_install;
 
   signal(SIGPIPE, SIG_IGN);
 #ifdef __PROSPERO__
@@ -147,18 +154,22 @@ int main(void) {
     return 1;
   }
   log_fd = open(LOG_PATH, O_WRONLY | O_CREAT | O_APPEND, 0644);
-  if (become_only_instance()) {
+  if (become_only_instance(&first_install)) {
     log_event("exit: another instance is running");
     printf("rest-reminder: another instance is running\n");
     return 1;
   }
-  log_event("start pid=%d first=%llds", (int)getpid(),
+  log_event("start version=%s pid=%d first=%llds", VERSION, (int)getpid(),
             (long long)(REMINDER_DEFAULT_CONFIG.first_ms / 1000));
-  printf("rest-reminder: running\n");
+  printf("rest-reminder %s: running\n", VERSION);
   fflush(stdout);
   detach_stdio();
 
   if (toast_install_icon()) log_event("icon install failed, errno=%d", errno);
+  if (first_install) {
+    message_t m = message_installed(current_language());
+    log_event("notify installed rc=0x%x", (unsigned)toast_show(m.title, m.body));
+  }
   reminder_init(&reminder, &REMINDER_DEFAULT_CONFIG);
 
   for (;; usleep(TICK_MS * 1000)) {

@@ -79,8 +79,9 @@ static void test_messages(void) {
 
   for (int i = 0; i < LANGUAGE_COUNT; i++) {
     language_t l = (language_t)i;
-    for (int e = REMINDER_FIRST; e <= REMINDER_WELCOME_BACK; e++) {
-      message_t m = message_for((reminder_event_t)e, l);
+    /* 从 REMINDER_NONE 的位置开始，那一格检查“已启动”。 */
+    for (int e = REMINDER_NONE; e <= REMINDER_WELCOME_BACK; e++) {
+      message_t m = e == REMINDER_NONE ? message_installed(l) : message_for((reminder_event_t)e, l);
       for (size_t j = 0; j < sizeof banned / sizeof *banned; j++)
         if (strstr(m.title, banned[j]) || strstr(m.body, banned[j])) clean = false;
       if (width(m.title) > 22 || width(m.body) > 40) {
@@ -89,12 +90,13 @@ static void test_messages(void) {
       }
     }
     if (!strstr(message_for(REMINDER_FIRST, l).title, first) ||
-        !strstr(message_for(REMINDER_SECOND, l).title, second)) minutes = false;
+        !strstr(message_for(REMINDER_SECOND, l).title, second) ||
+        !strstr(message_installed(l).body, first)) minutes = false;
     if (!strstr(message_for(REMINDER_FIRST, l).body, home[i])) says_home = false;
   }
   check("文案不含禁用词和会弄坏 JSON 的字符", clean);
   check("每种语言都不会被截断", fits);
-  check("标题里的分钟数和实际一致", minutes);
+  check("文案里的分钟数和实际一致", minutes);
   check("第一次提醒说明要回桌面", says_home);
 
   static const struct { int system; language_t want; } map[] = {

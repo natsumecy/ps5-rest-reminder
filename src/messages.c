@@ -42,6 +42,16 @@ static const message_t MESSAGES[LANGUAGE_COUNT][4] = {
   },
 };
 
+static const message_t INSTALLED[LANGUAGE_COUNT] = {
+  [LANGUAGE_ENGLISH] = { "Rest Reminder is on", "Suggests a break after 50 min of play." },
+  [LANGUAGE_CHINESE_SIMPLIFIED] = { "Rest Reminder 已启动", "连续游玩 50 分钟后，会提醒你休息" },
+  [LANGUAGE_CHINESE_TRADITIONAL] = { "Rest Reminder 已啟動", "連續遊玩 50 分鐘後，會提醒你休息" },
+  [LANGUAGE_JAPANESE] = { "Rest Reminder 起動中", "50分プレイすると、休憩をお知らせします" },
+  [LANGUAGE_KOREAN] = { "Rest Reminder 시작됨", "50분 플레이하면 휴식을 알려 드립니다" },
+  [LANGUAGE_FRENCH] = { "Rest Reminder activé", "Pause suggérée après 50 min de jeu." },
+  [LANGUAGE_GERMAN] = { "Rest Reminder aktiv", "Pausenhinweis nach 50 Min. Spielzeit." },
+};
+
 language_t language_from_system(int system_language) {
   switch (system_language) {
   case 0: return LANGUAGE_JAPANESE;
@@ -57,3 +67,5 @@ language_t language_from_system(int system_language) {
 message_t message_for(reminder_event_t event, language_t language) {
   return MESSAGES[language][event];
 }
+
+message_t message_installed(language_t language) { return INSTALLED[language]; }

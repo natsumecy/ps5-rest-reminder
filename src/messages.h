@@ -27,4 +27,7 @@ language_t language_from_system(int system_language);
 /* event 不能是 REMINDER_NONE。 */
 message_t message_for(reminder_event_t event, language_t language);
 
+/* 第一次安装后启动时弹一次，让人知道装好了。 */
+message_t message_installed(language_t language);
+
 #endif

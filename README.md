@@ -10,6 +10,7 @@ A tiny background payload for jailbroken PS5 consoles. When you have been playin
 
 | When | Notification |
 |---|---|
+| The first time you ever launch it | **Rest Reminder is on**<br>Suggests a break after 50 min of play. |
 | After 50 minutes of play | **50 minutes of play**<br>Take a break on the home screen. |
 | After 75 minutes, if you haven't had a break | **75 minutes of play**<br>Take a break before you feel tired. |
 | When you return from a break, if you had been reminded | **Break complete**<br>The timer has been reset. |
@@ -32,7 +33,7 @@ You need `rest-reminder.elf`. Download it from the Releases page, or [build it y
 **With [Payload Manager](https://github.com/itsPLK/ps5-payload-manager)**
 
 1. Import `rest-reminder.elf`, from a USB drive or from its web page.
-2. Launch it. Nothing appears on screen, which is normal. The first reminder comes after 50 minutes of play.
+2. Launch it. The first time, a notification confirms that it is on. After that it starts silently, and the first reminder comes after 50 minutes of play.
 
 **From a computer**, if an ELF loader is listening on port 9021:
 
@@ -46,7 +47,7 @@ A payload doesn't survive a restart. To avoid launching it by hand every time, a
 
 ### Update
 
-Launch the new version. It replaces the running one, and the timer starts over.
+Launch the new version. It replaces the running one, and the timer starts over. See the [changelog](CHANGELOG.md) for what has changed.
 
 ## Turn it off
 
@@ -69,7 +70,7 @@ There is no settings screen: if it is running, it is on.
 - The Japanese, Korean, French and German texts haven't been checked by native speakers. Corrections are welcome.
 - The 50 and 75 minute marks are product choices, not medical advice.
 
-If something goes wrong, include `/data/rest-reminder/reminder.log` and your firmware version in the report.
+If something goes wrong, include `/data/rest-reminder/reminder.log` and your firmware version in the report. Each "start" line in the log shows which version you are running.
 
 ## Build
 

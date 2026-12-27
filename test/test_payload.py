@@ -4,6 +4,7 @@ import json, os, pathlib, shutil, subprocess, sys, time
 
 exe, root = os.path.abspath(sys.argv[1]), pathlib.Path(sys.argv[2])
 MIN = 0.1
+VERSION = pathlib.Path("VERSION").read_text().strip()
 failures = 0
 procs = []
 
@@ -46,7 +47,11 @@ try:
     (root / "language").write_text("11")
     screen("h")
     a, out = launch()
-    check("启动后脱离启动者，留在后台", out == "rest-reminder: running" and a.poll() is None, out)
+    check("启动后脱离启动者，留在后台", out == f"rest-reminder {VERSION}: running" and a.poll() is None, out)
+
+    time.sleep(0.5)
+    check("第一次安装后启动，弹一次“已启动”", [n[1] for n in notes()] == ["Rest Reminder 已启动"], notes())
+    (root / "toasts").unlink()
 
     b, _ = launch()
     try: a.wait(3)
@@ -55,7 +60,7 @@ try:
 
     screen("n"); time.sleep(55 * MIN)
     screen("e"); time.sleep(10 * MIN)
-    check("系统应用、读取失败时不提醒", notes() == [], notes())
+    check("再次启动不弹“已启动”；系统应用、读取失败时不提醒", notes() == [], notes())
 
     play(40)
     check("不到时间不提醒", notes() == [], notes())
@@ -83,8 +88,8 @@ try:
     # 日志超过上限时清空重写，不会无限增长
     log = root / "reminder.log"
     text = log.read_text()
-    check("日志记录了切换和提醒", all(w in text for w in
-          ("PLAYING", "AWAY", "notify first rc=0x0", "notify welcome-back", "focus rc=0x80a10009")), text)
+    check("日志记录了版本、切换和提醒", all(w in text for w in
+          (f"start version={VERSION} ", "PLAYING", "AWAY", "notify first rc=0x0", "notify welcome-back", "focus rc=0x80a10009")), text)
     with log.open("a") as f: f.write("x" * 300_000)
     screen("h"); time.sleep(0.5)
     check("日志限制大小", log.stat().st_size < 1000, log.stat().st_size)

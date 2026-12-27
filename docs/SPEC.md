@@ -8,7 +8,7 @@
 
 - 负责人：Natsume
 - 目标主机：PS5，固件 13.60
-- 状态：第 0、1、2 步完成。计时、三种通知、图标和七种语言的文案都已在主机上确认；**跟随系统语言自动切换、在 Payload Manager 里显示名字并关闭，未在主机上验证**。下一步是试用一周
+- 状态：第 0、1、2 步完成。计时、三种通知、图标和七种语言的文案都已在主机上确认；首次启动的通知、在 Payload Manager 里显示名字并关闭，也已确认。**跟随系统语言自动切换、随 Autoload 自动启动、完整的 50 分钟计时，未在主机上验证**。下一步是试用一周
 - 正式名称：Rest Reminder
 - 更新日期：2026-12-26
 
@@ -79,6 +79,8 @@
 | English | **50 minutes of play**<br>Take a break on the home screen. | **75 minutes of play**<br>Take a break before you feel tired. | **Break complete**<br>The timer has been reset. |
 | Français | **50 minutes de jeu**<br>Faites une pause sur l'écran d'accueil. | **75 minutes de jeu**<br>Faites une pause avant la fatigue. | **Pause terminée**<br>Le minuteur a été réinitialisé. |
 | Deutsch | **50 Minuten gespielt**<br>Mach im Home-Bildschirm eine Pause. | **75 Minuten gespielt**<br>Mach eine Pause, bevor du müde wirst. | **Pause beendet**<br>Der Timer wurde zurückgesetzt. |
+
+另外，第一次安装后启动时弹一次（各语言见 `src/messages.c`）：**Rest Reminder 已启动** / 连续游玩 50 分钟后，会提醒你休息。
 
 语言跟随主机的系统语言，没有的语言用英文。日、韩、法、德的译文还没请母语者看过。
 
@@ -263,6 +265,10 @@ Natsume 正常玩一周，只记录一件事：关机时身体感觉如何。根
 - 2026-12-26：正式名称 Rest Reminder，许可证 GPL-3.0-or-later
 - 2026-12-26：不做开关。装上就是开；想关，从自启列表移除，或在 Payload Manager 的进程列表里结束 `rest-reminder.elf`
 
+- 2026-12-26：第一次安装后启动时，弹一次“Rest Reminder 已启动”，让新用户知道装好了。以后启动、更新都不弹。进入游戏时不提示开始计时：它不能让人更舒服，还会稀释后面的提醒
+
+- 2026-12-26：开始使用版本号，格式为“主.次.修订”，只写在 `VERSION` 文件里。从 0.1.0 开始，试用满意、公开发布时定为 1.0.0。版本号写进日志，不出现在通知里
+
 ### 建议默认值，Natsume 可随时推翻
 
 - 两次检查隔了 30 秒以上，当作主机休眠
@@ -290,5 +296,5 @@ Natsume 正常玩一周，只记录一件事：关机时身体感觉如何。根
 3. 不添加本文没有的功能。有好主意，写进“待定”，不要直接实现。
 4. 没在主机上试过的，明确写“未验证”，不要说“已支持”。
 5. 不编造函数签名、偏移或固件兼容性。
-6. 改变规则或默认值时，同步更新本文的决策记录。
+6. 改变规则或默认值时，同步更新本文的决策记录；使用者能感觉到的改动，写进 `CHANGELOG.md`。
 7. 每次交付时说明：改了什么、测了什么、还有什么没测。
