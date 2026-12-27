@@ -32,6 +32,15 @@ int sceSystemServiceGetAppFocusedAppStatus(void *status, void *spare) {
   return 0;
 }
 
+/* APP_DIR/language 里是系统语言编号；没有这个文件就是读取失败。 */
+int sceSystemServiceParamGetInt(int param_id, int *value) {
+  FILE *f = param_id == 1 ? fopen(APP_DIR "/language", "r") : NULL;
+  if (!f) return -1;
+  int ok = fscanf(f, "%d", value) == 1;
+  fclose(f);
+  return ok ? 0 : -1;
+}
+
 int sceNotificationSend(int user_id, bool is_logged, const char *json) {
   if (user_id != 0xFE || !is_logged || !access(APP_DIR "/reject", F_OK)) return -1;
   FILE *f = fopen(APP_DIR "/toasts", "a");

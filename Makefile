@@ -20,7 +20,7 @@ WARN := -Wall -Wextra -Werror
 HOST_CFLAGS := $(WARN) -g -fsanitize=address,undefined $(HOST_LDFLAGS)
 
 SRC := src/main.c src/messages.c src/reminder.c src/toast.c
-HDR := src/messages.h src/reminder.h src/toast.h
+HDR := src/messages.h src/reminder.h src/toast.h src/app_dir.h src/icon.inc
 PS5_LIBS := -lSceSystemService -lSceNotification
 FAKE_DIR := $(CURDIR)/build/fake-data
 
@@ -36,8 +36,8 @@ build/rest-reminder-test.elf: $(SRC) $(HDR) | build
 # 新样式通知的试验程序，见 probe/toast_trial.c。
 trial: build/toast-trial.elf
 
-build/toast-trial.elf: probe/toast_trial.c src/toast.c src/toast.h | build
-	$(PS5_CC) $(WARN) -O2 -o $@ probe/toast_trial.c src/toast.c $(PS5_LIBS)
+build/toast-trial.elf: probe/toast_trial.c src/toast.c src/messages.c $(HDR) | build
+	$(PS5_CC) $(WARN) -O2 -o $@ probe/toast_trial.c src/toast.c src/messages.c $(PS5_LIBS)
 
 test: build/test_reminder build/fake_payload
 	./build/test_reminder
@@ -49,6 +49,10 @@ build/test_reminder: test/test_reminder.c src/reminder.c src/messages.c $(HDR) |
 build/fake_payload: test/fake_ps5.c $(SRC) $(HDR) | build
 	$(HOST_CC) $(HOST_CFLAGS) -DMINUTE_MS=100 -DTICK_MS=50 -DAPP_DIR='"$(FAKE_DIR)"' -o $@ test/fake_ps5.c $(SRC)
 
+# 像素图在 tools/make_icon.py 里。
+icon:
+	python3 tools/make_icon.py
+
 send:
 	nc $(PS5_HOST) $(PS5_PORT) < $(ELF)
 
@@ -58,4 +62,4 @@ build:
 clean:
 	rm -rf build
 
-.PHONY: all trial test send clean
+.PHONY: all trial test icon send clean

@@ -42,6 +42,7 @@ def play(m):
 shutil.rmtree(root, ignore_errors=True)
 root.mkdir(parents=True)
 try:
+    (root / "language").write_text("11")
     screen("h")
     a, out = launch()
     check("启动后脱离启动者，留在后台", out == "rest-reminder: running" and a.poll() is None, out)
@@ -67,11 +68,16 @@ try:
     check("回来了", len(notes()) == 3 and notes()[2][1] == "休息完成", notes())
     check("通知都来自同一个实例", {n[0] for n in notes()} == {str(b.pid)}, notes())
 
+    icon = json.loads((root / "toasts").read_text().splitlines()[-1].split(" ", 1)[1])["rawData"]["viewData"]["icon"]
+    check("通知用自己的图标，图标文件完整", icon["parameters"].get("url") == f"/user{root}/cup.png"
+          and (root / "cup.png").read_bytes() == pathlib.Path("assets/icon.png").read_bytes(), icon)
+
+    (root / "language").write_text("1")
     (root / "reject").touch()
     play(52)
     plain = root / "notifications"
-    check("新样式被拒绝时，退回旧样式", len(notes()) == 3 and plain.exists()
-          and plain.read_text().count("已连续游玩 50 分钟") == 1)
+    check("系统改成英文后用英文；新样式被拒绝时退回旧样式", len(notes()) == 3 and plain.exists()
+          and plain.read_text().count("50 minutes of play") == 1)
 
     # 日志超过上限时清空重写，不会无限增长
     log = root / "reminder.log"

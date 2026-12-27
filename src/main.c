@@ -13,25 +13,24 @@
 #include <time.h>
 #include <unistd.h>
 
+#include "app_dir.h"
 #include "messages.h"
 #include "reminder.h"
 #include "toast.h"
 
-#ifndef APP_DIR
-#define APP_DIR "/data/rest-reminder"
-#endif
 #ifndef TICK_MS
 #define TICK_MS 2000
 #endif
 #define LOG_PATH APP_DIR "/reminder.log"
 #define LOCK_PATH APP_DIR "/reminder.lock"
 #define LOG_MAX (256 * 1024)
-#define ICON "community"   /* 系统自带的笑脸 */
+#define SYSTEM_PARAM_LANGUAGE 1
 
 /* 签名来源和实测结果见 probe/main.c 与 README 第 4 章。 */
 int sceSystemServiceGetAppIdOfRunningBigApp(void);
 int sceSystemServiceGetAppTitleId(int app_id, char *title_id);
 int sceSystemServiceGetAppFocusedAppStatus(void *status, void *spare);
+int sceSystemServiceParamGetInt(int param_id, int *value);
 
 static int log_fd = -1;
 
@@ -121,6 +120,13 @@ static bool game_in_front(void) {
   return sceSystemServiceGetAppTitleId(game, title) || strncmp(title, "NPXS", 4);
 }
 
+/* 每次弹通知前现查，玩家改了系统语言也能跟上。读不到就用英文。 */
+static language_t current_language(void) {
+  int language = -1;
+  if (sceSystemServiceParamGetInt(SYSTEM_PARAM_LANGUAGE, &language)) language = -1;
+  return language_from_system(language);
+}
+
 int main(void) {
   static const char *const names[] = { "none", "first", "second", "welcome-back" };
   reminder_t reminder;
@@ -143,6 +149,7 @@ int main(void) {
   fflush(stdout);
   detach_stdio();
 
+  if (toast_install_icon()) log_event("icon install failed, errno=%d", errno);
   reminder_init(&reminder, &REMINDER_DEFAULT_CONFIG);
 
   for (;; usleep(TICK_MS * 1000)) {
@@ -158,8 +165,8 @@ int main(void) {
     int64_t now_ms = (int64_t)ts.tv_sec * 1000 + ts.tv_nsec / 1000000;
     reminder_event_t event = reminder_tick(&reminder, now_ms, in_game);
     if (event == REMINDER_NONE) continue;
-    message_t m = message_for(event);
-    int rc = toast_show(m.title, m.body, ICON);
+    message_t m = message_for(event, current_language());
+    int rc = toast_show(m.title, m.body);
     log_event("notify %s rc=0x%x", names[event], (unsigned)rc);
   }
 }

@@ -48,24 +48,64 @@ static void check(const char *name, bool ok) {
   if (!ok) failures++;
 }
 
+/* 显示宽度：拉丁字母算 1，中日韩文字和全角标点算 2。 */
+static int width(const char *s) {
+  int w = 0;
+  for (; *s; s++) {
+    unsigned char c = (unsigned char)*s;
+    if ((c & 0xC0) == 0x80) continue;   /* UTF-8 后续字节 */
+    w += c >= 0xE1 ? 2 : 1;
+  }
+  return w;
+}
+
 static void test_messages(void) {
   static const char *const banned[] = {
-    "沉迷", "过度", "超过", "警告", "必须", "应该", "！", "!", "\"", "\\", "\n",
+    "must", "should", "too long", "warning", "addict", "沉迷", "过度", "超过", "警告",
+    "必须", "应该", "！", "!", "\"", "\\", "\n",
+  };
+  static const char *const home[LANGUAGE_COUNT] = {
+    [LANGUAGE_ENGLISH] = "home screen", [LANGUAGE_CHINESE_SIMPLIFIED] = "桌面",
+    [LANGUAGE_CHINESE_TRADITIONAL] = "主畫面", [LANGUAGE_JAPANESE] = "ホーム画面",
+    [LANGUAGE_KOREAN] = "홈 화면", [LANGUAGE_FRENCH] = "écran d'accueil",
+    [LANGUAGE_GERMAN] = "Home-Bildschirm",
   };
   const reminder_config_t *c = &REMINDER_DEFAULT_CONFIG;
-  char first[64], second[64];
-  bool clean = true;
-  for (int e = REMINDER_FIRST; e <= REMINDER_WELCOME_BACK; e++) {
-    message_t m = message_for((reminder_event_t)e);
-    for (size_t i = 0; i < sizeof banned / sizeof *banned; i++)
-      if (strstr(m.title, banned[i]) || strstr(m.body, banned[i])) clean = false;
+  char first[8], second[8];
+  bool clean = true, fits = true, minutes = true, says_home = true;
+  snprintf(first, sizeof first, "%d", (int)(c->first_ms / MIN));
+  snprintf(second, sizeof second, "%d", (int)(c->second_ms / MIN));
+
+  for (int i = 0; i < LANGUAGE_COUNT; i++) {
+    language_t l = (language_t)i;
+    for (int e = REMINDER_FIRST; e <= REMINDER_WELCOME_BACK; e++) {
+      message_t m = message_for((reminder_event_t)e, l);
+      for (size_t j = 0; j < sizeof banned / sizeof *banned; j++)
+        if (strstr(m.title, banned[j]) || strstr(m.body, banned[j])) clean = false;
+      if (width(m.title) > 22 || width(m.body) > 40) {
+        printf("     太长：%s (%d) / %s (%d)\n", m.title, width(m.title), m.body, width(m.body));
+        fits = false;
+      }
+    }
+    if (!strstr(message_for(REMINDER_FIRST, l).title, first) ||
+        !strstr(message_for(REMINDER_SECOND, l).title, second)) minutes = false;
+    if (!strstr(message_for(REMINDER_FIRST, l).body, home[i])) says_home = false;
   }
   check("文案不含禁用词和会弄坏 JSON 的字符", clean);
-  snprintf(first, sizeof first, "已连续游玩 %d 分钟", (int)(c->first_ms / MIN));
-  snprintf(second, sizeof second, "已连续游玩 %d 分钟", (int)(c->second_ms / MIN));
-  check("标题里的分钟数和实际一致", !strcmp(message_for(REMINDER_FIRST).title, first) &&
-                                    !strcmp(message_for(REMINDER_SECOND).title, second));
-  check("第一次提醒带上“回桌面”", strstr(message_for(REMINDER_FIRST).body, "回桌面"));
+  check("每种语言都不会被截断", fits);
+  check("标题里的分钟数和实际一致", minutes);
+  check("第一次提醒说明要回桌面", says_home);
+
+  static const struct { int system; language_t want; } map[] = {
+    { 0, LANGUAGE_JAPANESE }, { 1, LANGUAGE_ENGLISH }, { 18, LANGUAGE_ENGLISH },
+    { 2, LANGUAGE_FRENCH }, { 22, LANGUAGE_FRENCH }, { 4, LANGUAGE_GERMAN },
+    { 9, LANGUAGE_KOREAN }, { 10, LANGUAGE_CHINESE_TRADITIONAL },
+    { 11, LANGUAGE_CHINESE_SIMPLIFIED }, { 3, LANGUAGE_ENGLISH }, { -1, LANGUAGE_ENGLISH },
+  };
+  bool mapped = true;
+  for (size_t i = 0; i < sizeof map / sizeof *map; i++)
+    if (language_from_system(map[i].system) != map[i].want) mapped = false;
+  check("跟随系统语言，没有的语言用英文", mapped);
 }
 
 int main(void) {

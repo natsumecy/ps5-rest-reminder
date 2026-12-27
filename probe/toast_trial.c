@@ -1,5 +1,5 @@
-/* 新样式通知的试验：进入游戏 10 秒后，每隔 12 秒弹一条，共三条，然后退出。
- * 三条用不同的系统图标，方便挑选。10 分钟内没进游戏就直接退出。 */
+/* 新样式通知的试验：进入游戏 10 秒后，每隔 8 秒弹一条，然后退出。
+ * 用来看图标，以及各种语言会不会被截断。10 分钟内没进游戏就直接退出。 */
 #include <fcntl.h>
 #include <signal.h>
 #include <stdint.h>
@@ -8,11 +8,10 @@
 #include <sys/stat.h>
 #include <unistd.h>
 
+#include "../src/app_dir.h"
+#include "../src/messages.h"
 #include "../src/toast.h"
 
-#ifndef APP_DIR
-#define APP_DIR "/data/rest-reminder"
-#endif
 #ifndef SECOND_US
 #define SECOND_US 1000000
 #endif
@@ -32,11 +31,18 @@ static int game_in_front(void) {
 }
 
 int main(void) {
-  static const struct { const char *title, *body, *icon; } toasts[] = {
-    { "已连续游玩 50 分钟", "在感到疲劳之前，回桌面休息一下吧", "users_guide_helpful_info" },
-    { "已连续游玩 75 分钟", "找个合适的时机，休息一下吧", "system" },
-    { "休息完成", "已重新开始计时", "community" },
+  /* 每种语言一条最长的，再加西文的第二条。 */
+  static const struct { reminder_event_t event; language_t language; } toasts[] = {
+    { REMINDER_FIRST, LANGUAGE_CHINESE_SIMPLIFIED },
+    { REMINDER_FIRST, LANGUAGE_CHINESE_TRADITIONAL },
+    { REMINDER_FIRST, LANGUAGE_JAPANESE },
+    { REMINDER_FIRST, LANGUAGE_KOREAN },
+    { REMINDER_FIRST, LANGUAGE_ENGLISH },
+    { REMINDER_SECOND, LANGUAGE_ENGLISH },
+    { REMINDER_FIRST, LANGUAGE_FRENCH },
+    { REMINDER_SECOND, LANGUAGE_GERMAN },
   };
+  const int total = sizeof toasts / sizeof *toasts;
 
   signal(SIGPIPE, SIG_IGN);
   mkdir(APP_DIR, 0755);
@@ -52,12 +58,14 @@ int main(void) {
     playing = game_in_front() ? playing + 1 : 0;
   }
 
+  int icon_rc = toast_install_icon();
   FILE *log = fopen(APP_DIR "/toast-trial.log", "w");
-  for (int i = 0; i < 3; i++) {
-    if (i) for (int s = 0; s < 12; s++) usleep(SECOND_US);
-    int rc = toast_show(toasts[i].title, toasts[i].body, toasts[i].icon);
+  for (int i = 0; i < total; i++) {
+    if (i) for (int s = 0; s < 8; s++) usleep(SECOND_US);
+    message_t m = message_for(toasts[i].event, toasts[i].language);
+    int rc = toast_show(m.title, m.body);
     if (log) {
-      fprintf(log, "%d icon=%s rc=0x%x in_game=%d\n", i + 1, toasts[i].icon,
+      fprintf(log, "%d icon_rc=%d rc=0x%x in_game=%d\n", i + 1, icon_rc,
               (unsigned)rc, game_in_front());
       fflush(log);
     }

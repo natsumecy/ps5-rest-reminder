@@ -4,12 +4,26 @@
 
 #include "reminder.h"
 
+typedef enum {
+  LANGUAGE_ENGLISH,
+  LANGUAGE_CHINESE_SIMPLIFIED,
+  LANGUAGE_CHINESE_TRADITIONAL,
+  LANGUAGE_JAPANESE,
+  LANGUAGE_KOREAN,
+  LANGUAGE_FRENCH,
+  LANGUAGE_GERMAN,
+  LANGUAGE_COUNT,
+} language_t;
+
 typedef struct {
   const char *title; /* 只说事实 */
   const char *body;  /* 只给一个建议 */
 } message_t;
 
+/* 把主机的系统语言编号换成我们有的语言；没有的都用英文。 */
+language_t language_from_system(int system_language);
+
 /* event 不能是 REMINDER_NONE。 */
-message_t message_for(reminder_event_t event);
+message_t message_for(reminder_event_t event, language_t language);
 
 #endif
