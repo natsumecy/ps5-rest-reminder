@@ -1,10 +1,26 @@
 # Rest Reminder
 
-[English](README.md)
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/cover-dark.png">
+  <img alt="Rest Reminder" src="docs/cover-light.png">
+</picture>
 
-一个运行在越狱 PS5 后台的小程序。连续玩久了，提醒你休息一下。除此之外什么都不做。
+> **免费、开源。** 唯一官方渠道是 [GitHub](https://github.com/natsumecy/ps5-rest-reminder/releases)。如果你是花钱买到的（包括付费整合包、付费订阅），说明你被骗了。
 
-> 它不管你玩多久，只想让你玩完以后还舒服。
+> 非官方项目，与索尼互动娱乐无关，使用风险自负。
+> **只在固件 13.60 上测试过。** 其他版本也许能用，但还没人试过。如果你试了，欢迎告诉我们结果。
+
+一个运行在越狱 PS5 后台的小程序（ELF）。连续玩久了，提醒你休息一下。除此之外什么都不做。[English](README.md)
+
+**不修改任何系统文件。** 它只写自己的目录 `/data/rest-reminder/`，不联网。没有设置自动启动的话，重启主机它就不在了。
+
+## 为什么做这个
+
+我有 motion sickness（晕动症），玩一段时间游戏就会犯恶心，比大多数人来得更早。很多时候原因很简单：玩得正开心，没有及时休息。结果本来期待的游戏，最后以难受收场，好好的体验反而毁了。
+
+我相信我不是一个人。有很多玩家和我一样热爱游戏，也一样受这个问题困扰。Rest Reminder 是为我们做的，也是为每个玩起来就忘了时间的人做的：在合适的时候轻轻说一声，让你在还舒服的时候停下来，也期待下一次再玩。
+
+休息不一定能避免晕动症，这也不是医学建议。如果已经觉得不舒服，不用等提醒，现在就休息。
 
 ## 你会看到什么
 
@@ -21,14 +37,9 @@
 
 通知跟随主机的系统语言，支持简体中文、繁体中文、日语、韩语、英语、法语和德语，其他语言显示英文。
 
-## 需要什么
-
-- 一台能运行 ELF payload 的越狱 PS5
-- 目前只在固件 **13.60** 上测试过。其他版本也许能用，但还没人试过。如果你试了，欢迎告诉我们结果。
-
 ## 安装
 
-先准备好 `rest-reminder.elf`：从 [Releases 页面](https://github.com/natsumecy/ps5-rest-reminder/releases)下载，或者[自己编译](#编译)。
+需要一台能运行 ELF payload 的越狱 PS5，以及 `rest-reminder.elf`：从 [Releases 页面](https://github.com/natsumecy/ps5-rest-reminder/releases)下载，或者[自己编译](#编译)。
 
 **用 [Payload Manager](https://github.com/itsPLK/ps5-payload-manager)**
 
@@ -56,7 +67,7 @@ nc <PS5 的 IP 地址> 9021 < rest-reminder.elf
 - **暂时关闭**：在 Payload Manager 的进程列表里结束 `rest-reminder.elf`，或者重启主机。
 - **不再使用**：再把它从 Autoload 里移除。之后可以删除 `/data/rest-reminder/`。
 
-## 它会对主机做什么
+## 它是怎么工作的
 
 - 每 2 秒看一眼屏幕上是哪个应用，并发送通知。
 - 只写 `/data/rest-reminder/` 这一个目录：一份小日志（最多约 256 KB）、一个锁文件和图标。
@@ -85,12 +96,8 @@ make test                                       # 在电脑上运行测试
 
 设计思路见 [docs/SPEC.md](docs/SPEC.md)。
 
-## 致谢
+图标由 `tools/make_icon.py`（`make icon`）绘制，封面由 `tools/make_cover.py` 绘制（字体 Archivo，SIL OFL）。
 
-- [ps5-payload-dev](https://github.com/ps5-payload-dev/sdk)：SDK 和通知示例
-- [PS5-Control-Hub](https://github.com/coru182/PS5-Control-Hub)、[ps-floppy](https://github.com/codevski/ps-floppy)：从它们的源码里了解到怎样判断屏幕上是哪个应用
-- [ShadowMountPlus](https://github.com/Fenix46/ShadowMountPlus-14.23)、[Dcord](https://github.com/abhi245y/dcord)：从它们的源码和文档里了解到通知的格式
+感谢 [ps5-payload-dev](https://github.com/ps5-payload-dev/sdk) 的 SDK 和通知示例；[PS5-Control-Hub](https://github.com/coru182/PS5-Control-Hub)、[ps-floppy](https://github.com/codevski/ps-floppy) 的源码展示了怎样判断屏幕上是哪个应用；[ShadowMountPlus](https://github.com/Fenix46/ShadowMountPlus-14.23)、[Dcord](https://github.com/abhi245y/dcord) 的源码和文档解释了通知的格式。
 
-## 许可证
-
-[GPL-3.0-or-later](LICENSE)。本项目与索尼互动娱乐无关，也未获其认可。
+许可证：[GPL-3.0-or-later](LICENSE)。作者：natsumecy。
