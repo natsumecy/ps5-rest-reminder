@@ -51,7 +51,7 @@ try:
     check("lets go of its launcher and stays in the background", out == f"rest-reminder {VERSION}: running" and a.poll() is None, out)
 
     time.sleep(0.5)
-    check("first launch says that it is on", [n[1] for n in notes()] == ["Rest Reminder 已启动"], notes())
+    check("launch says that it is on", [n[1] for n in notes()] == ["Rest Reminder 已启动"], notes())
     (root / "toasts").unlink()
 
     b, _ = launch()
@@ -61,7 +61,8 @@ try:
 
     screen("n"); time.sleep(55 * MIN)
     screen("e"); time.sleep(10 * MIN)
-    check("later launches are silent; system apps and failed calls are not games", notes() == [], notes())
+    check("every launch says so; system apps and failed calls are not games", len(notes()) == 1 and notes()[0][0] == str(b.pid), notes())
+    (root / "toasts").unlink()
 
     play(40)
     check("nothing before the time is up", notes() == [], notes())
@@ -73,6 +74,12 @@ try:
     check("nothing on the home screen", len(notes()) == 2, notes())
     play(3)
     check("welcome back", len(notes()) == 3 and notes()[2][1] == "休息完成", notes())
+    play(49)
+    screen("h"); time.sleep(3 * MIN)
+    play(3)
+    check("short break", [n[1] for n in notes()[3:]] == ["已连续游玩 50 分钟", "欢迎回来"], notes())
+    play(25)
+    check("again after a short break", len(notes()) == 6 and notes()[5][1] == "又玩了 25 分钟", notes())
     check("all notifications come from one instance", {n[0] for n in notes()} == {str(b.pid)}, notes())
 
     icon = json.loads((root / "toasts").read_text().splitlines()[-1].split(" ", 1)[1])["rawData"]["viewData"]["icon"]
@@ -81,9 +88,10 @@ try:
 
     (root / "language").write_text("1")
     (root / "reject").touch()
+    screen("h"); time.sleep(10 * MIN)
     play(52)
     plain = root / "notifications"
-    check("follows a change to English; plain fallback when refused", len(notes()) == 3 and plain.exists()
+    check("follows a change to English; plain fallback when refused", len(notes()) == 6 and plain.exists()
           and plain.read_text().count("50 minutes of play") == 1)
 
     # The log starts over when it reaches its limit.

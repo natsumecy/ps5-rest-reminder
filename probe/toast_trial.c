@@ -32,16 +32,17 @@ static int game_in_front(void) {
 }
 
 int main(void) {
-  // The longest text of each language, plus a few second reminders.
+  // The longest texts of 0.2.0, which have not been seen on a console yet.
   static const struct { reminder_event_t event; language_t language; } toasts[] = {
-    { REMINDER_FIRST, LANGUAGE_CHINESE_SIMPLIFIED },
-    { REMINDER_FIRST, LANGUAGE_CHINESE_TRADITIONAL },
-    { REMINDER_FIRST, LANGUAGE_JAPANESE },
-    { REMINDER_FIRST, LANGUAGE_KOREAN },
-    { REMINDER_FIRST, LANGUAGE_ENGLISH },
-    { REMINDER_SECOND, LANGUAGE_ENGLISH },
-    { REMINDER_FIRST, LANGUAGE_FRENCH },
-    { REMINDER_SECOND, LANGUAGE_GERMAN },
+    { REMINDER_SHORT_BREAK, LANGUAGE_CHINESE_SIMPLIFIED },
+    { REMINDER_SHORT_BREAK, LANGUAGE_CHINESE_TRADITIONAL },
+    { REMINDER_SHORT_BREAK, LANGUAGE_JAPANESE },
+    { REMINDER_SHORT_BREAK, LANGUAGE_KOREAN },
+    { REMINDER_SHORT_BREAK, LANGUAGE_ENGLISH },
+    { REMINDER_SHORT_BREAK, LANGUAGE_FRENCH },
+    { REMINDER_SHORT_BREAK, LANGUAGE_GERMAN },
+    { REMINDER_AGAIN, LANGUAGE_ENGLISH },
+    { REMINDER_AGAIN, LANGUAGE_FRENCH },
   };
   const int total = sizeof toasts / sizeof *toasts;
 

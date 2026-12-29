@@ -31,9 +31,10 @@ all: build/rest-reminder.elf build/rest-reminder-test.elf
 build/rest-reminder.elf: $(SRC) $(HDR) VERSION | build
 	$(PS5_CC) $(WARN) -O2 -DVERSION='"$(VERSION)"' -o $@ $(SRC) $(PS5_LIBS)
 
-# Test build: minutes become seconds (reminders after 50 and 75 seconds, a break is 5 seconds).
+# Test build: reminders after 50 and 75 seconds, or 25 after a short break. A short break is 4 seconds,
+# a full one 20.
 build/rest-reminder-test.elf: $(SRC) $(HDR) VERSION | build
-	$(PS5_CC) $(WARN) -O2 -DVERSION='"$(VERSION)-test"' -DMINUTE_MS=1000 -o $@ $(SRC) $(PS5_LIBS)
+	$(PS5_CC) $(WARN) -O2 -DVERSION='"$(VERSION)-test"' -DMINUTE_MS=1000 -DSHORT_MS=4000 -DREST_MS=20000 -o $@ $(SRC) $(PS5_LIBS)
 
 # Shows the notifications one after another; see probe/toast_trial.c.
 trial: build/toast-trial.elf

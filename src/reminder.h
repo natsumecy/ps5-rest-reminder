@@ -10,13 +10,17 @@ typedef enum {
   REMINDER_NONE,
   REMINDER_FIRST,        // first reminder
   REMINDER_SECOND,       // second reminder
-  REMINDER_WELCOME_BACK, // back from a break
+  REMINDER_AGAIN,        // still playing some time after a short break
+  REMINDER_SHORT_BREAK,  // back from a break that was too short to reset the timer
+  REMINDER_WELCOME_BACK, // back from a full break
 } reminder_event_t;
 
 typedef struct {
   int64_t first_ms;  // play time before the first reminder
   int64_t second_ms; // play time before the second reminder
-  int64_t rest_ms;   // time away that counts as a break
+  int64_t again_ms;  // play time between a short break and the next reminder
+  int64_t short_ms;  // time away that counts as a short break
+  int64_t rest_ms;   // time away that counts as a full break
   int64_t gap_ms;    // a longer gap between checks means the console was in rest mode
 } reminder_config_t;
 
@@ -25,9 +29,11 @@ typedef struct {
   bool started;
   bool was_in_game;
   bool welcome_pending;
-  int reminders;     // shown since the last break
+  bool break_due;    // reminded, and no break of any length since
+  reminder_event_t next; // the reminder that comes next; REMINDER_NONE: quiet until a break
+  int64_t next_ms;   // the play time at which it comes
   int64_t last_ms;
-  int64_t play_ms;   // play time since the last break
+  int64_t play_ms;   // play time since the last full break
   int64_t away_ms;   // length of the current time away
 } reminder_t;
 

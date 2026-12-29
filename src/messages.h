@@ -27,7 +27,7 @@ language_t language_from_system(int system_language);
 // event must not be REMINDER_NONE.
 message_t message_for(reminder_event_t event, language_t language);
 
-// Shown once, at the first launch after installing, to say that it works.
-message_t message_installed(language_t language);
+// Shown at every launch, to say that it is running.
+message_t message_started(language_t language);
 
 #endif

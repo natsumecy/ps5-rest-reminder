@@ -69,11 +69,8 @@ static void log_event(const char *fmt, ...) {
 
 // Keeps a single instance: a newer launch takes over from the running one. While the lock is held, the
 // pid in the lock file is that live older copy, so no other process can be hit.
-static int become_only_instance(bool *first_install) {
-  // No lock file yet means a first install.
-  int fd = open(LOCK_PATH, O_RDWR | O_CREAT | O_EXCL, 0644);
-  *first_install = fd >= 0;
-  if (fd < 0) fd = open(LOCK_PATH, O_RDWR | O_CREAT, 0644);
+static int become_only_instance(void) {
+  int fd = open(LOCK_PATH, O_RDWR | O_CREAT, 0644);
   if (fd < 0) return -1;
 
   for (int i = 0; i < 25; i++) {
@@ -141,9 +138,9 @@ static language_t current_language(void) {
 }
 
 int main(void) {
-  static const char *const names[] = { "none", "first", "second", "welcome-back" };
+  static const char *const names[] = { "none", "first", "second", "again", "short-break", "welcome-back" };
   reminder_t reminder;
-  bool was_in_game = false, first_install;
+  bool was_in_game = false;
 
   signal(SIGPIPE, SIG_IGN);
 #ifdef __PROSPERO__
@@ -155,7 +152,7 @@ int main(void) {
     return 1;
   }
   log_fd = open(LOG_PATH, O_WRONLY | O_CREAT | O_APPEND, 0644);
-  if (become_only_instance(&first_install)) {
+  if (become_only_instance()) {
     log_event("exit: another instance is running");
     printf("rest-reminder: another instance is running\n");
     return 1;
@@ -167,10 +164,8 @@ int main(void) {
   detach_stdio();
 
   if (toast_install_icon()) log_event("icon install failed, errno=%d", errno);
-  if (first_install) {
-    message_t m = message_installed(current_language());
-    log_event("notify installed rc=0x%x", (unsigned)toast_show(m.title, m.body));
-  }
+  message_t started = message_started(current_language());
+  log_event("notify started rc=0x%x", (unsigned)toast_show(started.title, started.body));
   reminder_init(&reminder, &REMINDER_DEFAULT_CONFIG);
 
   for (;; usleep(TICK_MS * 1000)) {

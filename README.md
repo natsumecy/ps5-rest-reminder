@@ -41,14 +41,16 @@ don't wait for a reminder.
 
 | When | Notification |
 |---|---|
-| The first time you ever launch it | **Rest Reminder is on**<br>Suggests a break after 50 min of play. |
+| Every time it starts | **Rest Reminder is on**<br>Suggests a break after 50 min of play. |
 | After 50 minutes of play | **50 minutes of play**<br>Take a break on the home screen. |
 | After 75 minutes, if you haven't had a break | **75 minutes of play**<br>Take a break before you feel tired. |
+| When you return from a shorter break (1 to 5 minutes), if you had been reminded | **Welcome back**<br>Timer resumed. Try 5 min next time. |
+| After 25 more minutes of play | **Another 25 minutes**<br>Take a full 5 minute break this time. |
 | When you return from a break, if you had been reminded | **Break complete**<br>The timer has been reset. |
 
-After the second reminder it stays quiet until you have had a break.
+If you keep playing after 75 minutes, or after the 25 minute reminder, it stays quiet until you have had a break, even a short one.
 
-**What counts as a break:** 5 minutes away from the game, either on the home screen or with the console in rest mode. Shorter breaks pause the timer but don't reset it. Pausing inside the game doesn't count, because the game is still on screen.
+**What counts as a break:** 5 minutes away from the game, either on the home screen or with the console in rest mode. A shorter break pauses the timer but doesn't reset it; if you had been reminded, the next reminder comes after 25 more minutes of play. Pausing inside the game doesn't count, because the game is still on screen.
 
 Notifications follow your system language: English, Simplified and Traditional Chinese, Japanese, Korean, French and German. Other languages get English.
 
@@ -59,7 +61,7 @@ You need a jailbroken PS5 that can run ELF payloads, and `rest-reminder.elf`. Do
 **With [Payload Manager](https://github.com/itsPLK/ps5-payload-manager)**
 
 1. Import `rest-reminder.elf`, from a USB drive or from its web page.
-2. Launch it. The first time, a notification confirms that it is on. After that it starts silently, and the first reminder comes after 50 minutes of play.
+2. Launch it. A notification confirms that it is on. The first reminder comes after 50 minutes of play.
 
 **From a computer**, if an ELF loader is listening on port 9021:
 
@@ -110,7 +112,7 @@ make PS5_PAYLOAD_SDK=/path/to/ps5-payload-sdk   # builds into build/
 make test                                       # runs the tests on your computer
 ```
 
-`build/rest-reminder-test.elf` turns minutes into seconds, so you can see every notification in a couple of minutes. Launch the normal version afterwards to replace it.
+`build/rest-reminder-test.elf` turns minutes into seconds (a short break is 4 seconds and a full one 20), so you can see every notification in a couple of minutes. Launch the normal version afterwards to replace it.
 
 The design notes are in [docs/SPEC.md](docs/SPEC.md) (Chinese).
 

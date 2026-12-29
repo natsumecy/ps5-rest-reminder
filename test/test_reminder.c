@@ -12,14 +12,14 @@
 
 static reminder_t r;
 static int64_t now;
-static char events[64];   // 1 first reminder, 2 second reminder, W welcome back
+static char events[64];   // 1 first, 2 second, A again, s short break, W welcome back
 static int failures;
 
 static void tick(bool in_game) {
   reminder_event_t e = reminder_tick(&r, now, in_game);
   if (e == REMINDER_NONE) return;
   size_t n = strlen(events);
-  if (n + 1 < sizeof events) events[n] = " 12W"[e];
+  if (n + 1 < sizeof events) events[n] = " 12AsW"[e];
 }
 
 static void start(void) {
@@ -66,22 +66,24 @@ static void test_messages(void) {
     "必须", "应该", "！", "!", "\"", "\\", "\n",
   };
   static const char *const home[LANGUAGE_COUNT] = {
-    [LANGUAGE_ENGLISH] = "home screen", [LANGUAGE_CHINESE_SIMPLIFIED] = "桌面",
-    [LANGUAGE_CHINESE_TRADITIONAL] = "主畫面", [LANGUAGE_JAPANESE] = "ホーム画面",
+    [LANGUAGE_ENGLISH] = "home screen", [LANGUAGE_CHINESE_SIMPLIFIED] = "主画面",
+    [LANGUAGE_CHINESE_TRADITIONAL] = "主頁畫面", [LANGUAGE_JAPANESE] = "ホーム画面",
     [LANGUAGE_KOREAN] = "홈 화면", [LANGUAGE_FRENCH] = "écran d'accueil",
     [LANGUAGE_GERMAN] = "Home-Bildschirm",
   };
   const reminder_config_t *c = &REMINDER_DEFAULT_CONFIG;
-  char first[8], second[8];
+  char first[8], second[8], again[8], rest[8];
   bool clean = true, fits = true, minutes = true, says_home = true;
   snprintf(first, sizeof first, "%d", (int)(c->first_ms / MIN));
   snprintf(second, sizeof second, "%d", (int)(c->second_ms / MIN));
+  snprintf(again, sizeof again, "%d", (int)(c->again_ms / MIN));
+  snprintf(rest, sizeof rest, "%d", (int)(c->rest_ms / MIN));
 
   for (int i = 0; i < LANGUAGE_COUNT; i++) {
     language_t l = (language_t)i;
-    // The REMINDER_NONE slot stands for the first-launch message.
+    // The REMINDER_NONE slot stands for the launch message.
     for (int e = REMINDER_NONE; e <= REMINDER_WELCOME_BACK; e++) {
-      message_t m = e == REMINDER_NONE ? message_installed(l) : message_for((reminder_event_t)e, l);
+      message_t m = e == REMINDER_NONE ? message_started(l) : message_for((reminder_event_t)e, l);
       for (size_t j = 0; j < sizeof banned / sizeof *banned; j++)
         if (strstr(m.title, banned[j]) || strstr(m.body, banned[j])) clean = false;
       if (width(m.title) > 22 || width(m.body) > 40) {
@@ -91,7 +93,10 @@ static void test_messages(void) {
     }
     if (!strstr(message_for(REMINDER_FIRST, l).title, first) ||
         !strstr(message_for(REMINDER_SECOND, l).title, second) ||
-        !strstr(message_installed(l).body, first)) minutes = false;
+        !strstr(message_for(REMINDER_AGAIN, l).title, again) ||
+        !strstr(message_for(REMINDER_AGAIN, l).body, rest) ||
+        !strstr(message_for(REMINDER_SHORT_BREAK, l).body, rest) ||
+        !strstr(message_started(l).body, first)) minutes = false;
     if (!strstr(message_for(REMINDER_FIRST, l).body, home[i])) says_home = false;
   }
   check("text: no banned words, nothing that breaks the JSON", clean);
@@ -138,7 +143,7 @@ int main(void) {
   expect("5d  reminds again after the break", "1W1");
 
   start(); play(50 * MIN); home(5 * MIN - 2 * STEP); play(1 * MIN);
-  expect("5e  no welcome after less than 5 minutes", "1");
+  expect("5e  less than 5 minutes is a short break", "1s");
 
   start(); play(50 * MIN); sleep_console(60 * MIN); play(0);
   expect("6a  welcome after an hour in rest mode", "1W");
@@ -185,6 +190,34 @@ int main(void) {
 
   start(); play(80 * MIN); home(6 * MIN); play(80 * MIN);
   expect("both reminders come again after a break", "12W12");
+
+  start(); play(50 * MIN); home(1 * MIN - 2 * STEP); play(25 * MIN);
+  expect("12a under a minute away is no break at all", "12");
+
+  start(); play(60 * MIN); home(2 * MIN); play(25 * MIN - STEP);
+  expect("12b short break: next reminder is not before 25 minutes", "1s");
+  play(STEP);
+  expect("12c short break: next reminder after 25 minutes", "1sA");
+  play(105 * MIN);
+  expect("12d then quiet again", "1sA");
+  home(2 * MIN); play(25 * MIN);
+  expect("12e another short break works the same way", "1sAsA");
+  home(5 * MIN); play(50 * MIN);
+  expect("12f a full break starts over", "1sAsAW1");
+
+  start(); play(90 * MIN); home(3 * MIN); play(25 * MIN);
+  expect("12g a short break after the second reminder is not the end", "12sA");
+
+  start(); play(50 * MIN); home(2 * MIN); play(5 * MIN); home(2 * MIN); play(5 * MIN);
+  expect("12h only the first short break is mentioned", "1s");
+  play(15 * MIN);
+  expect("12i later ones only pause the timer", "1sA");
+
+  start(); play(50 * MIN); home(2 * MIN); play(5 * MIN); home(5 * MIN); play(0);
+  expect("12j a full break after a short one is welcomed", "1sW");
+
+  start(); play(50 * MIN); sleep_console(3 * MIN); play(0);
+  expect("12k short rest mode is a short break", "1s");
 
   start(); play(49 * MIN); now += 3256; tick(true); play(58 * SEC);
   expect("a 3.3 second delay (seen on a console) is not rest mode", "1");

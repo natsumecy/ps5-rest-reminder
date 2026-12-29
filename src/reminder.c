@@ -5,16 +5,24 @@
 #ifndef MINUTE_MS
 #define MINUTE_MS (60 * 1000)
 #endif
+#ifndef SHORT_MS
+#define SHORT_MS (1 * MINUTE_MS)
+#endif
+#ifndef REST_MS
+#define REST_MS (5 * MINUTE_MS)
+#endif
 
 const reminder_config_t REMINDER_DEFAULT_CONFIG = {
   .first_ms = 50 * MINUTE_MS,
   .second_ms = 75 * MINUTE_MS,
-  .rest_ms = 5 * MINUTE_MS,
+  .again_ms = 25 * MINUTE_MS,
+  .short_ms = SHORT_MS,
+  .rest_ms = REST_MS,
   .gap_ms = 30 * 1000,
 };
 
 void reminder_init(reminder_t *r, const reminder_config_t *config) {
-  *r = (reminder_t){ .config = *config };
+  *r = (reminder_t){ .config = *config, .next = REMINDER_FIRST, .next_ms = config->first_ms };
 }
 
 reminder_event_t reminder_tick(reminder_t *r, int64_t now_ms, bool in_game) {
@@ -31,25 +39,33 @@ reminder_event_t reminder_tick(reminder_t *r, int64_t now_ms, bool in_game) {
   r->was_in_game = in_game;
 
   if (r->away_ms >= r->config.rest_ms) {
-    if (r->reminders > 0) r->welcome_pending = true;
-    r->reminders = 0;
+    if (r->next != REMINDER_FIRST) r->welcome_pending = true;
+    r->break_due = false;
+    r->next = REMINDER_FIRST;
+    r->next_ms = r->config.first_ms;
     r->play_ms = 0;
   }
 
   if (!in_game) return REMINDER_NONE;
+  int64_t away = r->away_ms;
   r->away_ms = 0;
 
   if (r->welcome_pending) {
     r->welcome_pending = false;
     return REMINDER_WELCOME_BACK;
   }
-  if (r->reminders == 0 && r->play_ms >= r->config.first_ms) {
-    r->reminders = 1;
-    return REMINDER_FIRST;
+  // Only the first short break after a reminder counts, so going back and forth is not commented on.
+  if (r->break_due && away >= r->config.short_ms) {
+    r->break_due = false;
+    r->next = REMINDER_AGAIN;
+    r->next_ms = r->play_ms + r->config.again_ms;
+    return REMINDER_SHORT_BREAK;
   }
-  if (r->reminders == 1 && r->play_ms >= r->config.second_ms) {
-    r->reminders = 2;
-    return REMINDER_SECOND;
-  }
-  return REMINDER_NONE;
+  if (r->next == REMINDER_NONE || r->play_ms < r->next_ms) return REMINDER_NONE;
+
+  reminder_event_t event = r->next;
+  r->break_due = true;
+  r->next = event == REMINDER_FIRST ? REMINDER_SECOND : REMINDER_NONE;
+  r->next_ms = r->config.second_ms;
+  return event;
 }

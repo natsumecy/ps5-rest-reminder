@@ -146,7 +146,7 @@ int main(void) {
       notified = 1;
       memset(&req, 0, sizeof req);
       snprintf(req.message, sizeof req.message, "%s",
-               "歇一会儿吧。先回桌面，再看看远处。");
+               "歇一会儿吧。先回主画面，再看看远处。");
       int nrc = sceKernelSendNotificationRequest(0, &req, sizeof req, 0);
       snprintf(line, sizeof line, "# notify rc=0x%x\n", (unsigned)nrc);
       if (log_line(fd, line)) return 1;
